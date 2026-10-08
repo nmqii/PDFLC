@@ -1,13 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
+import { useAuth } from "../context/useAuth";
 
 function ModuleDetail() {
   const { id } = useParams();
+  const { user } = useAuth();
 
   const [module, setModule] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [isCompleted, setIsCompleted] = useState(false);
+  const [savingProgress, setSavingProgress] = useState(false);
 
   // Mengubah berbagai format URL YouTube menjadi URL embed
   function getYoutubeEmbedUrl(url) {
@@ -64,6 +69,7 @@ function ModuleDetail() {
     }
   }
 
+  // Mengambil data modul
   useEffect(() => {
     async function getModule() {
       const { data, error } = await supabase
@@ -86,6 +92,53 @@ function ModuleDetail() {
     getModule();
   }, [id]);
 
+  // Mengecek apakah modul sudah selesai
+  useEffect(() => {
+    async function checkProgress() {
+      if (!user?.id || !id) {
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("module_progress")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("module_id", id)
+        .maybeSingle();
+
+      if (error) {
+        console.error("Gagal mengecek progres:", error.message);
+        return;
+      }
+
+      setIsCompleted(Boolean(data));
+    }
+
+    checkProgress();
+  }, [user, id]);
+
+  // Menandai modul sebagai selesai
+  async function handleCompleteModule() {
+    if (!user?.id || !module?.id || isCompleted) {
+      return;
+    }
+
+    setSavingProgress(true);
+
+    const { error } = await supabase.from("module_progress").insert({
+      user_id: user.id,
+      module_id: module.id,
+    });
+
+    if (error) {
+      console.error("Gagal menyimpan progres:", error.message);
+    } else {
+      setIsCompleted(true);
+    }
+
+    setSavingProgress(false);
+  }
+
   // Loading
   if (loading) {
     return (
@@ -106,7 +159,7 @@ function ModuleDetail() {
 
           <Link
             to="/modules"
-            className="mt-4 inline-block text-green-600 hover:underline"
+            className="mt-4 inline-block text-primary hover:underline"
           >
             ← Kembali ke modul
           </Link>
@@ -123,22 +176,26 @@ function ModuleDetail() {
         {/* Kembali ke daftar modul */}
         <Link
           to="/modules"
-          className="text-sm font-medium text-green-600 hover:underline"
+          className="text-sm font-medium text-primary hover:underline"
         >
           ← Kembali ke Modul
         </Link>
 
         {/* Informasi modul */}
         <div className="mt-6">
-          <p className="text-sm font-medium text-green-600">
-            {module.category}
-          </p>
+          <p className="text-sm font-medium text-primary">{module.category}</p>
 
           <h1 className="mt-2 text-3xl font-bold text-gray-900">
             {module.title}
           </h1>
 
           <p className="mt-4 leading-7 text-gray-600">{module.description}</p>
+
+          {module.duration && (
+            <p className="mt-3 text-sm font-medium text-gray-500">
+              Durasi: {module.duration}
+            </p>
+          )}
         </div>
 
         {/* Video YouTube */}
@@ -160,6 +217,30 @@ function ModuleDetail() {
               </div>
             )}
           </div>
+        </div>
+
+        {/* Status progres */}
+        <div className="mt-6">
+          {isCompleted ? (
+            <div className="rounded-xl border border-green-200 bg-green-50 p-4">
+              <p className="font-semibold text-green-700">
+                ✓ Modul sudah selesai
+              </p>
+
+              <p className="mt-1 text-sm text-green-600">
+                Modul ini sudah tercatat sebagai bagian dari progres belajarmu.
+              </p>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleCompleteModule}
+              disabled={savingProgress}
+              className="rounded-lg bg-primary px-6 py-3 font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {savingProgress ? "Menyimpan..." : "✓ Tandai sebagai Selesai"}
+            </button>
+          )}
         </div>
       </div>
     </div>

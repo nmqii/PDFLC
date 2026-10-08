@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../context/useAuth";
@@ -11,75 +17,93 @@ function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
-  // Posisi indikator aktif
+  // Data nama user dari profiles
+  const [profile, setProfile] = useState(null);
+
   const [indicator, setIndicator] = useState({
     left: 0,
     width: 0,
     opacity: 0,
   });
 
-  // Ref untuk container menu desktop
   const navRef = useRef(null);
+  const menuRefs = useRef({});
+  const animationFrameRef = useRef(null);
 
-  // Ref untuk setiap menu
-  const homeRef = useRef(null);
-  const aboutRef = useRef(null);
-  const modulesRef = useRef(null);
-  const dashboardRef = useRef(null);
-  const loginRef = useRef(null);
-
-  // ================================
-  // DETEKSI SCROLL
-  // ================================
-
+  // Mengambil data profile user
   useEffect(() => {
-    function handleScroll() {
-      setIsScrolled(window.scrollY > 20);
+    async function getProfile() {
+      if (!user?.id) {
+        setProfile(null);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("nama")
+        .eq("id", user.id)
+        .single();
+
+      if (error) {
+        console.error("Gagal mengambil nama user:", error.message);
+
+        setProfile(null);
+        return;
+      }
+
+      setProfile(data);
     }
 
-    window.addEventListener("scroll", handleScroll);
+    getProfile();
+  }, [user]);
 
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, []);
+  // Konfigurasi menu navbar
+  const desktopMenus = [
+    {
+      key: "home",
+      label: "Home",
+      path: "/",
+      visible: true,
+      isActive: (pathname) => pathname === "/",
+    },
+    {
+      key: "about",
+      label: "Tentang Kami",
+      path: "/about",
+      visible: true,
+      isActive: (pathname) => pathname === "/about",
+    },
+    {
+      key: "modules",
+      label: "Modul",
+      path: "/modules",
+      visible: !!user,
+      isActive: (pathname) => pathname.startsWith("/modules"),
+    },
+    {
+      key: "dashboard",
+      label: "Dashboard",
+      path: "/dashboard",
+      visible: !!user,
+      isActive: (pathname) => pathname === "/dashboard",
+    },
+  ];
 
-  // ================================
-  // CEK MENU AKTIF
-  // ================================
+  // Menentukan menu yang sedang aktif
+  const getActiveMenuKey = useCallback(() => {
+    const activeMenu = desktopMenus.find(
+      (menu) => menu.visible && menu.isActive(location.pathname),
+    );
 
-  function getActiveRef() {
-    if (location.pathname === "/") {
-      return homeRef;
-    }
+    return activeMenu?.key ?? null;
+  }, [desktopMenus, location.pathname]);
 
-    if (location.pathname === "/about") {
-      return aboutRef;
-    }
+  // Mengatur posisi indikator kuning
+  const updateIndicator = useCallback(() => {
+    const navElement = navRef.current;
+    const activeMenuKey = getActiveMenuKey();
 
-    if (location.pathname.startsWith("/modules")) {
-      return modulesRef;
-    }
-
-    if (location.pathname === "/dashboard") {
-      return dashboardRef;
-    }
-
-    if (!user && location.pathname === "/login") {
-      return loginRef;
-    }
-
-    return null;
-  }
-
-  // ================================
-  // UPDATE POSISI INDIKATOR
-  // ================================
-
-  function updateIndicator() {
-    const activeRef = getActiveRef();
-
-    if (!activeRef?.current || !navRef.current) {
+    if (!navElement || !activeMenuKey) {
       setIndicator((prev) => ({
         ...prev,
         opacity: 0,
@@ -88,8 +112,16 @@ function Navbar() {
       return;
     }
 
-    const activeElement = activeRef.current;
-    const navElement = navRef.current;
+    const activeElement = menuRefs.current[activeMenuKey];
+
+    if (!activeElement) {
+      setIndicator((prev) => ({
+        ...prev,
+        opacity: 0,
+      }));
+
+      return;
+    }
 
     const navRect = navElement.getBoundingClientRect();
     const activeRect = activeElement.getBoundingClientRect();
@@ -99,22 +131,48 @@ function Navbar() {
       width: activeRect.width,
       opacity: 1,
     });
-  }
+  }, [getActiveMenuKey]);
 
-  // Update ketika halaman berubah
-  useEffect(() => {
-    // Beri sedikit waktu agar layout selesai dirender
-    const timeout = setTimeout(() => {
+  // Menjadwalkan update indikator agar tidak terlalu sering
+  const scheduleIndicatorUpdate = useCallback(() => {
+    if (animationFrameRef.current) {
+      cancelAnimationFrame(animationFrameRef.current);
+    }
+
+    animationFrameRef.current = requestAnimationFrame(() => {
       updateIndicator();
-    }, 50);
+      animationFrameRef.current = null;
+    });
+  }, [updateIndicator]);
 
-    return () => clearTimeout(timeout);
-  }, [location.pathname, user]);
+  // Efek navbar saat halaman di-scroll
+  useEffect(() => {
+    function handleScroll() {
+      setIsScrolled(window.scrollY > 20);
+    }
 
-  // Update ketika ukuran browser berubah
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+    };
+  }, []);
+
+  // Update indikator saat route atau status login berubah
+  useLayoutEffect(() => {
+    scheduleIndicatorUpdate();
+  }, [location.pathname, user, scheduleIndicatorUpdate]);
+
+  // Update indikator saat ukuran browser berubah
   useEffect(() => {
     function handleResize() {
-      updateIndicator();
+      scheduleIndicatorUpdate();
     }
 
     window.addEventListener("resize", handleResize);
@@ -122,17 +180,108 @@ function Navbar() {
     return () => {
       window.removeEventListener("resize", handleResize);
     };
-  }, [location.pathname, user]);
+  }, [scheduleIndicatorUpdate]);
 
-  // ================================
-  // LOGOUT
-  // ================================
+  // Mengamati perubahan ukuran navbar
+  useEffect(() => {
+    const navElement = navRef.current;
 
+    if (!navElement) {
+      return;
+    }
+
+    const resizeObserver = new ResizeObserver(() => {
+      scheduleIndicatorUpdate();
+    });
+
+    resizeObserver.observe(navElement);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, [scheduleIndicatorUpdate]);
+
+  // Mengamati perubahan ukuran menu aktif
+  useEffect(() => {
+    const activeMenuKey = getActiveMenuKey();
+
+    if (!activeMenuKey) {
+      return;
+    }
+
+    const activeElement = menuRefs.current[activeMenuKey];
+
+    if (!activeElement) {
+      return;
+    }
+
+    const resizeObserver = new ResizeObserver(() => {
+      scheduleIndicatorUpdate();
+    });
+
+    resizeObserver.observe(activeElement);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, [getActiveMenuKey, scheduleIndicatorUpdate]);
+
+  // Memastikan indikator dihitung setelah font selesai dimuat
+  useEffect(() => {
+    let cancelled = false;
+
+    async function waitForFonts() {
+      if (!document.fonts?.ready) {
+        scheduleIndicatorUpdate();
+        return;
+      }
+
+      try {
+        await document.fonts.ready;
+
+        if (!cancelled) {
+          scheduleIndicatorUpdate();
+        }
+      } catch (error) {
+        console.warn("Gagal menunggu font selesai dimuat:", error);
+
+        if (!cancelled) {
+          scheduleIndicatorUpdate();
+        }
+      }
+    }
+
+    waitForFonts();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [scheduleIndicatorUpdate]);
+
+  // Update indikator setelah halaman selesai dimuat
+  useEffect(() => {
+    function handleLoad() {
+      scheduleIndicatorUpdate();
+    }
+
+    if (document.readyState === "complete") {
+      scheduleIndicatorUpdate();
+    }
+
+    window.addEventListener("load", handleLoad);
+
+    return () => {
+      window.removeEventListener("load", handleLoad);
+    };
+  }, [scheduleIndicatorUpdate]);
+
+  // Logout
   async function handleLogout() {
     const { error } = await supabase.auth.signOut();
 
     if (error) {
       console.error("Gagal logout:", error.message);
+
       return;
     }
 
@@ -140,31 +289,15 @@ function Navbar() {
     navigate("/login");
   }
 
-  // ================================
-  // TUTUP MENU MOBILE
-  // ================================
-
   function closeMenu() {
     setIsMenuOpen(false);
   }
 
-  // ================================
-  // CEK HALAMAN AKTIF
-  // ================================
+  // Nama yang akan ditampilkan
+  const userName = profile?.nama || "Pengguna";
 
-  function isActive(path) {
-    return location.pathname === path;
-  }
-
-  function isModuleActive() {
-    return location.pathname.startsWith("/modules");
-  }
-
-  // ================================
-  // INISIAL USER
-  // ================================
-
-  const userInitial = user?.email?.charAt(0).toUpperCase() || "U";
+  // Inisial berdasarkan nama
+  const userInitial = userName.charAt(0).toUpperCase() || "U";
 
   return (
     <nav
@@ -175,15 +308,9 @@ function Navbar() {
       }`}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* ================================= */}
-        {/* NAVBAR UTAMA */}
-        {/* ================================= */}
-
+        {/* Navbar utama */}
         <div className="flex h-[72px] items-center justify-between">
-          {/* ================================= */}
-          {/* LOGO */}
-          {/* ================================= */}
-
+          {/* Logo */}
           <Link
             to="/"
             onClick={closeMenu}
@@ -204,20 +331,15 @@ function Navbar() {
             </div>
           </Link>
 
-          {/* ================================= */}
-          {/* DESKTOP NAVIGATION */}
-          {/* ================================= */}
-
+          {/* Menu desktop */}
           <div
             ref={navRef}
             className="relative hidden items-center gap-1 md:flex"
           >
-            {/* ================================= */}
-            {/* INDIKATOR KUNING TUNGGAL */}
-            {/* ================================= */}
-
+            {/* Indikator aktif */}
             <span
-              className="pointer-events-none absolute bottom-0 h-0.5 rounded-full bg-accent shadow-[0_0_8px_rgba(250,204,21,0.6)] transition-all duration-300 ease-out"
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 h-0.5 rounded-full bg-accent shadow-[0_0_8px_rgba(250,204,21,0.6)] transition-[left,width,opacity] duration-300 ease-out"
               style={{
                 left: `${indicator.left}px`,
                 width: `${indicator.width}px`,
@@ -225,118 +347,51 @@ function Navbar() {
               }}
             />
 
-            {/* ================================= */}
-            {/* HOME */}
-            {/* ================================= */}
+            {desktopMenus
+              .filter((menu) => menu.visible)
+              .map((menu) => {
+                const active = menu.isActive(location.pathname);
 
-            <Link
-              ref={homeRef}
-              to="/"
-              className={`group relative rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 ${
-                isActive("/")
-                  ? "text-white"
-                  : "text-blue-100 hover:bg-white/10 hover:text-white"
-              }`}
-            >
-              <span className="relative z-10">Home</span>
-
-              <span
-                className={`absolute inset-0 rounded-xl bg-white/10 transition-all duration-300 ${
-                  isActive("/")
-                    ? "scale-100 opacity-100"
-                    : "scale-95 opacity-0 group-hover:scale-100 group-hover:opacity-100"
-                }`}
-              />
-            </Link>
-
-            {/* ================================= */}
-            {/* TENTANG KAMI */}
-            {/* ================================= */}
-
-            <Link
-              ref={aboutRef}
-              to="/about"
-              className={`group relative rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 ${
-                isActive("/about")
-                  ? "text-white"
-                  : "text-blue-100 hover:bg-white/10 hover:text-white"
-              }`}
-            >
-              <span className="relative z-10">Tentang Kami</span>
-
-              <span
-                className={`absolute inset-0 rounded-xl bg-white/10 transition-all duration-300 ${
-                  isActive("/about")
-                    ? "scale-100 opacity-100"
-                    : "scale-95 opacity-0 group-hover:scale-100 group-hover:opacity-100"
-                }`}
-              />
-            </Link>
-
-            {/* ================================= */}
-            {/* MENU USER */}
-            {/* ================================= */}
-
-            {user && (
-              <>
-                {/* MODUL */}
-                <Link
-                  ref={modulesRef}
-                  to="/modules"
-                  className={`group relative rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 ${
-                    isModuleActive()
-                      ? "text-white"
-                      : "text-blue-100 hover:bg-white/10 hover:text-white"
-                  }`}
-                >
-                  <span className="relative z-10">Modul</span>
-
-                  <span
-                    className={`absolute inset-0 rounded-xl bg-white/10 transition-all duration-300 ${
-                      isModuleActive()
-                        ? "scale-100 opacity-100"
-                        : "scale-95 opacity-0 group-hover:scale-100 group-hover:opacity-100"
+                return (
+                  <Link
+                    key={menu.key}
+                    ref={(element) => {
+                      if (element) {
+                        menuRefs.current[menu.key] = element;
+                      } else {
+                        delete menuRefs.current[menu.key];
+                      }
+                    }}
+                    to={menu.path}
+                    className={`group relative rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 ${
+                      active
+                        ? "text-white"
+                        : "text-blue-100 hover:bg-white/10 hover:text-white"
                     }`}
-                  />
-                </Link>
+                  >
+                    <span className="relative z-10">{menu.label}</span>
 
-                {/* DASHBOARD */}
-                <Link
-                  ref={dashboardRef}
-                  to="/dashboard"
-                  className={`group relative rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 ${
-                    isActive("/dashboard")
-                      ? "text-white"
-                      : "text-blue-100 hover:bg-white/10 hover:text-white"
-                  }`}
-                >
-                  <span className="relative z-10">Dashboard</span>
-
-                  <span
-                    className={`absolute inset-0 rounded-xl bg-white/10 transition-all duration-300 ${
-                      isActive("/dashboard")
-                        ? "scale-100 opacity-100"
-                        : "scale-95 opacity-0 group-hover:scale-100 group-hover:opacity-100"
-                    }`}
-                  />
-                </Link>
-              </>
-            )}
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-0 rounded-xl bg-white/10 transition-all duration-300 ${
+                        active
+                          ? "scale-100 opacity-100"
+                          : "scale-95 opacity-0 group-hover:scale-100 group-hover:opacity-100"
+                      }`}
+                    />
+                  </Link>
+                );
+              })}
           </div>
 
-          {/* ================================= */}
-          {/* RIGHT SIDE DESKTOP */}
-          {/* ================================= */}
-
+          {/* Bagian kanan desktop */}
           <div className="hidden items-center gap-3 md:flex">
             {!user ? (
               <>
-                {/* LOGIN */}
                 <Link
-                  ref={loginRef}
                   to="/login"
                   className={`relative rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 ${
-                    isActive("/login")
+                    location.pathname === "/login"
                       ? "bg-white/10 text-white"
                       : "text-white hover:bg-white/10"
                   }`}
@@ -344,7 +399,6 @@ function Navbar() {
                   Login
                 </Link>
 
-                {/* DAFTAR */}
                 <Link
                   to="/register"
                   className="rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-gray-900 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-accent-dark hover:shadow-md"
@@ -353,37 +407,32 @@ function Navbar() {
                 </Link>
               </>
             ) : (
-              <>
-                {/* USER PROFILE */}
-                <div className="flex items-center gap-3 border-l border-white/15 pl-4">
-                  {/* AVATAR */}
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-accent font-bold text-gray-900 shadow-sm">
-                    {userInitial}
-                  </div>
-
-                  {/* EMAIL */}
-                  <div className="hidden lg:block">
-                    <p className="max-w-[150px] truncate text-xs font-medium text-blue-100">
-                      {user?.email}
-                    </p>
-                  </div>
-
-                  {/* LOGOUT */}
-                  <button
-                    onClick={handleLogout}
-                    className="rounded-xl px-3 py-2 text-sm font-medium text-blue-100 transition-all duration-200 hover:bg-white/10 hover:text-white"
-                  >
-                    Logout
-                  </button>
+              <div className="flex items-center gap-3 border-l border-white/15 pl-4">
+                {/* Avatar */}
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-accent font-bold text-gray-900 shadow-sm">
+                  {userInitial}
                 </div>
-              </>
+
+                {/* Nama user */}
+                <div className="hidden lg:block">
+                  <p className="max-w-[150px] truncate text-xs font-medium text-blue-100">
+                    {userName}
+                  </p>
+                </div>
+
+                {/* Logout */}
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="rounded-xl px-3 py-2 text-sm font-medium text-blue-100 transition-all duration-200 hover:bg-white/10 hover:text-white"
+                >
+                  Logout
+                </button>
+              </div>
             )}
           </div>
 
-          {/* ================================= */}
-          {/* MOBILE BUTTON */}
-          {/* ================================= */}
-
+          {/* Tombol mobile */}
           <button
             type="button"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -399,84 +448,49 @@ function Navbar() {
           </button>
         </div>
 
-        {/* ================================= */}
-        {/* MOBILE MENU */}
-        {/* ================================= */}
-
+        {/* Menu mobile */}
         {isMenuOpen && (
           <div className="border-t border-white/10 py-4 md:hidden">
             <div className="flex flex-col gap-2">
-              {/* HOME */}
-              <Link
-                to="/"
-                onClick={closeMenu}
-                className={`rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 ${
-                  isActive("/")
-                    ? "bg-white/10 text-white"
-                    : "text-blue-100 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                Home
-              </Link>
+              {desktopMenus
+                .filter((menu) => menu.visible)
+                .map((menu) => {
+                  const active = menu.isActive(location.pathname);
 
-              {/* TENTANG KAMI */}
-              <Link
-                to="/about"
-                onClick={closeMenu}
-                className={`rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 ${
-                  isActive("/about")
-                    ? "bg-white/10 text-white"
-                    : "text-blue-100 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                Tentang Kami
-              </Link>
+                  return (
+                    <Link
+                      key={menu.key}
+                      to={menu.path}
+                      onClick={closeMenu}
+                      className={`rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 ${
+                        active
+                          ? "bg-white/10 text-white"
+                          : "text-blue-100 hover:bg-white/10 hover:text-white"
+                      }`}
+                    >
+                      {menu.label}
+                    </Link>
+                  );
+                })}
 
-              {/* MENU USER */}
               {user && (
                 <>
-                  {/* MODUL */}
-                  <Link
-                    to="/modules"
-                    onClick={closeMenu}
-                    className={`rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 ${
-                      isModuleActive()
-                        ? "bg-white/10 text-white"
-                        : "text-blue-100 hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    Modul
-                  </Link>
-
-                  {/* DASHBOARD */}
-                  <Link
-                    to="/dashboard"
-                    onClick={closeMenu}
-                    className={`rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200 ${
-                      isActive("/dashboard")
-                        ? "bg-white/10 text-white"
-                        : "text-blue-100 hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    Dashboard
-                  </Link>
-
-                  {/* GARIS */}
                   <div className="my-2 border-t border-white/10" />
 
-                  {/* USER */}
+                  {/* Profile mobile */}
                   <div className="flex items-center gap-3 px-2 py-2">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-gray-900">
                       {userInitial}
                     </div>
 
                     <p className="min-w-0 flex-1 truncate text-sm text-blue-100">
-                      {user?.email}
+                      {userName}
                     </p>
                   </div>
 
-                  {/* LOGOUT */}
+                  {/* Logout mobile */}
                   <button
+                    type="button"
                     onClick={handleLogout}
                     className="rounded-xl px-4 py-3 text-left text-sm font-medium text-blue-100 transition-all duration-200 hover:bg-white/10 hover:text-white"
                   >
@@ -485,13 +499,16 @@ function Navbar() {
                 </>
               )}
 
-              {/* BELUM LOGIN */}
               {!user && (
                 <div className="mt-2 flex gap-2 border-t border-white/10 pt-4">
                   <Link
                     to="/login"
                     onClick={closeMenu}
-                    className="flex-1 rounded-xl border border-white/20 px-4 py-3 text-center text-sm font-semibold text-white transition-all duration-200 hover:bg-white/10"
+                    className={`flex-1 rounded-xl border px-4 py-3 text-center text-sm font-semibold transition-all duration-200 ${
+                      location.pathname === "/login"
+                        ? "border-white/40 bg-white/10 text-white"
+                        : "border-white/20 text-white hover:bg-white/10"
+                    }`}
                   >
                     Login
                   </Link>
