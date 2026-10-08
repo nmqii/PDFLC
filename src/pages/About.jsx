@@ -1,52 +1,65 @@
 import { Link } from "react-router-dom";
+
 function About() {
   return (
     <div className="bg-white">
       {/* Hero */}
-      <section className="bg-green-50 py-20">
-        <div className="mx-auto max-w-7xl px-6 text-center">
-          <p className="font-semibold text-green-600">Tentang PD FLC</p>
+      <section className="bg-primary-light">
+        <div className="mx-auto max-w-7xl px-6 py-20">
+          <div className="max-w-3xl">
+            <p className="font-semibold text-primary">Tentang PD FLC</p>
 
-          <h1 className="mt-3 text-4xl font-bold text-gray-900 md:text-5xl">
-            Prima Digital Financial Learning Center
-          </h1>
+            <h1 className="mt-3 text-4xl font-bold leading-tight text-gray-900 md:text-5xl">
+              Belajar Literasi Keuangan
+              <span className="block text-primary">Secara Lebih Mudah</span>
+            </h1>
 
-          <p className="mx-auto mt-6 max-w-3xl text-lg leading-relaxed text-gray-600">
-            Platform pembelajaran digital yang dirancang untuk membantu
-            masyarakat memahami literasi keuangan secara sederhana, praktis, dan
-            mudah diakses.
-          </p>
+            <p className="mt-6 text-lg leading-relaxed text-gray-600">
+              Prima Digital Financial Learning Center merupakan platform
+              pembelajaran digital yang membantu pengguna memahami literasi
+              keuangan melalui materi yang sederhana, praktis, dan mudah
+              diakses.
+            </p>
+          </div>
         </div>
       </section>
 
       {/* Apa itu PD FLC */}
-      <section className="py-20">
+      <section className="bg-white py-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="grid gap-12 md:grid-cols-2 md:items-center">
             <div>
-              <p className="font-semibold text-green-600">Mengenal PD FLC</p>
+              <p className="font-semibold text-primary">Apa itu PD FLC?</p>
 
-              <h2 className="mt-2 text-3xl font-bold text-gray-900">
-                Apa itu PD FLC?
+              <h2 className="mt-2 text-3xl font-bold text-gray-900 md:text-4xl">
+                Platform Pembelajaran Literasi Keuangan
               </h2>
+
+              <p className="mt-5 leading-relaxed text-gray-600">
+                PD FLC dirancang sebagai media pembelajaran digital yang
+                membantu pengguna mempelajari dasar-dasar pengelolaan keuangan
+                secara bertahap.
+              </p>
+
+              <p className="mt-4 leading-relaxed text-gray-600">
+                Melalui modul, video pembelajaran, dan AI Learning Assistant,
+                pengguna dapat memperoleh materi dan penjelasan yang lebih mudah
+                dipahami.
+              </p>
             </div>
 
-            <div className="space-y-4 text-gray-600 leading-relaxed">
-              <p>
-                PD FLC atau Prima Digital Financial Learning Center merupakan
-                platform pembelajaran literasi keuangan berbasis digital.
-              </p>
+            <div className="rounded-2xl bg-primary-light p-8">
+              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary text-2xl">
+                👑
+              </div>
 
-              <p>
-                Platform ini menyediakan materi pembelajaran yang dapat membantu
-                pengguna memahami berbagai dasar pengelolaan keuangan melalui
-                modul dan video pembelajaran.
-              </p>
+              <h3 className="mt-5 text-2xl font-bold text-gray-900">
+                Belajar dengan Cara yang Praktis
+              </h3>
 
-              <p>
-                PD FLC juga menyediakan AI Learning Assistant yang dapat
-                membantu pengguna memahami materi dan mendapatkan penjelasan
-                mengenai topik literasi keuangan.
+              <p className="mt-3 leading-relaxed text-gray-600">
+                Materi pembelajaran disajikan secara sederhana agar pengguna
+                dapat mempelajari konsep keuangan tanpa merasa terlalu rumit.
               </p>
             </div>
           </div>
@@ -56,57 +69,66 @@ function About() {
       {/* Tujuan */}
       <section className="bg-gray-50 py-20">
         <div className="mx-auto max-w-7xl px-6">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="font-semibold text-green-600">Tujuan</p>
+          <div className="text-center">
+            <p className="font-semibold text-primary">Tujuan</p>
 
-            <h2 className="mt-2 text-3xl font-bold text-gray-900">
-              Mendorong Pemahaman Literasi Keuangan
+            <h2 className="mt-2 text-3xl font-bold text-gray-900 md:text-4xl">
+              Membantu Meningkatkan Literasi Keuangan
             </h2>
 
-            <p className="mt-5 leading-relaxed text-gray-600">
-              PD FLC dikembangkan sebagai media pembelajaran yang dapat membantu
-              pengguna memperoleh pengetahuan keuangan secara lebih mudah dan
-              terstruktur.
+            <p className="mx-auto mt-4 max-w-2xl leading-relaxed text-gray-600">
+              PD FLC hadir untuk membantu pengguna memahami dan menerapkan
+              pengetahuan keuangan dalam kehidupan sehari-hari maupun dalam
+              pengelolaan usaha.
             </p>
           </div>
 
           <div className="mt-12 grid gap-6 md:grid-cols-3">
-            <div className="rounded-2xl bg-white p-6 shadow-sm">
-              <div className="text-3xl">📚</div>
+            {/* Pembelajaran */}
+            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-light text-xl">
+                👑
+              </div>
 
-              <h3 className="mt-4 text-xl font-bold text-gray-900">
+              <h3 className="mt-5 text-xl font-bold text-gray-900">
                 Pembelajaran
               </h3>
 
               <p className="mt-3 leading-relaxed text-gray-600">
-                Menyediakan materi pembelajaran literasi keuangan yang mudah
-                dipahami.
+                Menyediakan materi literasi keuangan yang sederhana dan mudah
+                dipelajari.
               </p>
             </div>
 
-            <div className="rounded-2xl bg-white p-6 shadow-sm">
-              <div className="text-3xl">💡</div>
+            {/* Pemahaman */}
+            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-light text-xl">
+                👑
+              </div>
 
-              <h3 className="mt-4 text-xl font-bold text-gray-900">
+              <h3 className="mt-5 text-xl font-bold text-gray-900">
                 Pemahaman
               </h3>
 
               <p className="mt-3 leading-relaxed text-gray-600">
-                Membantu pengguna memahami konsep keuangan melalui contoh dan
-                materi yang sederhana.
+                Membantu pengguna memahami konsep keuangan melalui penjelasan
+                yang praktis dan mudah dipahami.
               </p>
             </div>
 
-            <div className="rounded-2xl bg-white p-6 shadow-sm">
-              <div className="text-3xl">🤖</div>
+            {/* AI */}
+            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-light text-xl">
+                👑
+              </div>
 
-              <h3 className="mt-4 text-xl font-bold text-gray-900">
+              <h3 className="mt-5 text-xl font-bold text-gray-900">
                 Pendamping AI
               </h3>
 
               <p className="mt-3 leading-relaxed text-gray-600">
-                Membantu menjawab pertanyaan pengguna mengenai materi
-                pembelajaran melalui AI Learning Assistant.
+                Memberikan bantuan melalui AI Learning Assistant ketika pengguna
+                membutuhkan penjelasan tambahan.
               </p>
             </div>
           </div>
@@ -114,19 +136,19 @@ function About() {
       </section>
 
       {/* CTA */}
-      <section className="bg-green-600 py-20">
+      <section className="bg-primary py-20">
         <div className="mx-auto max-w-4xl px-6 text-center">
           <h2 className="text-3xl font-bold text-white md:text-4xl">
-            Mulai Belajar Bersama PD FLC
+            Siap Mulai Belajar?
           </h2>
 
-          <p className="mt-4 text-green-50">
-            Daftar dan akses berbagai materi pembelajaran literasi keuangan.
+          <p className="mx-auto mt-4 max-w-2xl text-primary-light">
+            Daftar dan mulai pelajari literasi keuangan melalui PD FLC.
           </p>
 
           <Link
             to="/register"
-            className="mt-8 inline-block rounded-lg bg-white px-7 py-3 font-semibold text-green-700 transition hover:bg-gray-100"
+            className="mt-8 inline-block rounded-lg bg-accent px-7 py-3 font-semibold text-gray-900 transition hover:bg-accent-dark"
           >
             Daftar Sekarang
           </Link>

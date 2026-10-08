@@ -11,7 +11,7 @@ function Footer() {
           </div>
 
           <p className="text-sm text-gray-500">
-            © 2026 PD FLC. All rights reserved.
+            © 2026 PDFLC. All Team PKM SIRIMA.
           </p>
         </div>
       </div>

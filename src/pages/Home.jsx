@@ -4,16 +4,16 @@ function Home() {
   return (
     <div className="bg-white">
       {/* Hero Section */}
-      <section className="bg-green-50">
+      <section className="bg-primary-light">
         <div className="mx-auto flex min-h-130 max-w-7xl items-center px-6 py-20">
           <div className="max-w-3xl">
-            <p className="mb-4 font-semibold text-green-600">
+            <p className="mb-4 font-semibold text-primary">
               Prima Digital Financial Learning Center
             </p>
 
             <h1 className="text-4xl font-bold leading-tight text-gray-900 md:text-6xl">
               Belajar Literasi Keuangan
-              <span className="block text-green-600">dengan Lebih Mudah</span>
+              <span className="block text-primary">dengan Lebih Mudah</span>
             </h1>
 
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-gray-600">
@@ -25,14 +25,14 @@ function Home() {
             <div className="mt-8 flex flex-wrap gap-4">
               <Link
                 to="/register"
-                className="rounded-lg bg-green-600 px-6 py-3 font-semibold text-white transition hover:bg-green-700"
+                className="rounded-lg bg-accent px-6 py-3 font-semibold text-gray-900 transition hover:bg-accent-dark"
               >
                 Mulai Belajar
               </Link>
 
               <Link
                 to="/about"
-                className="rounded-lg border border-gray-300 px-6 py-3 font-semibold text-gray-700 transition hover:bg-gray-50"
+                className="rounded-lg border border-primary px-6 py-3 font-semibold text-primary transition hover:bg-primary-light"
               >
                 Tentang PD FLC
               </Link>
@@ -45,7 +45,7 @@ function Home() {
       <section className="bg-white py-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="max-w-3xl">
-            <p className="font-semibold text-green-600">Tentang PD FLC</p>
+            <p className="font-semibold text-primary">Tentang PD FLC</p>
 
             <h2 className="mt-2 text-3xl font-bold text-gray-900 md:text-4xl">
               Belajar Keuangan Secara Digital
@@ -65,7 +65,7 @@ function Home() {
       <section className="bg-gray-50 py-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="text-center">
-            <p className="font-semibold text-green-600">Pembelajaran</p>
+            <p className="font-semibold text-primary">Pembelajaran</p>
 
             <h2 className="mt-2 text-3xl font-bold text-gray-900 md:text-4xl">
               Belajar Sesuai Kebutuhan
@@ -78,8 +78,9 @@ function Home() {
           </div>
 
           <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {/* Modul */}
             <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-green-100 text-xl">
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-light text-xl">
                 📚
               </div>
 
@@ -93,8 +94,9 @@ function Home() {
               </p>
             </div>
 
+            {/* Video */}
             <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-green-100 text-xl">
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-light text-xl">
                 🎥
               </div>
 
@@ -108,8 +110,9 @@ function Home() {
               </p>
             </div>
 
+            {/* AI */}
             <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-green-100 text-xl">
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-light text-xl">
                 🤖
               </div>
 
@@ -127,19 +130,19 @@ function Home() {
       </section>
 
       {/* CTA */}
-      <section className="bg-green-600 py-20">
+      <section className="bg-primary py-20">
         <div className="mx-auto max-w-4xl px-6 text-center">
           <h2 className="text-3xl font-bold text-white md:text-4xl">
             Siap Mulai Belajar?
           </h2>
 
-          <p className="mx-auto mt-4 max-w-2xl text-green-50">
+          <p className="mx-auto mt-4 max-w-2xl text-primary-light">
             Daftar sekarang dan mulai pelajari literasi keuangan melalui PD FLC.
           </p>
 
           <Link
             to="/register"
-            className="mt-8 inline-block rounded-lg bg-white px-7 py-3 font-semibold text-green-700 transition hover:bg-gray-100"
+            className="mt-8 inline-block rounded-lg bg-accent px-7 py-3 font-semibold text-gray-900 transition hover:bg-accent-dark"
           >
             Daftar Sekarang
           </Link>
