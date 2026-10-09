@@ -34,7 +34,7 @@ function Home() {
                 to="/about"
                 className="rounded-lg border border-primary px-6 py-3 font-semibold text-primary transition hover:bg-primary-light"
               >
-                Tentang PD FLC
+                Tentang PDFLC
               </Link>
             </div>
           </div>
@@ -52,7 +52,7 @@ function Home() {
             </h2>
 
             <p className="mt-5 text-lg leading-relaxed text-gray-600">
-              PD FLC merupakan platform pembelajaran literasi keuangan digital
+              PDFLC merupakan platform pembelajaran literasi keuangan digital
               yang dirancang untuk membantu pengguna memahami pengelolaan
               keuangan dengan cara yang lebih praktis, sederhana, dan mudah
               diakses.
@@ -122,7 +122,7 @@ function Home() {
 
               <p className="mt-3 leading-relaxed text-gray-600">
                 Tanyakan hal yang belum kamu pahami melalui AI Learning
-                Assistant PD FLC.
+                Assistant PDFLC.
               </p>
             </div>
           </div>
@@ -137,7 +137,7 @@ function Home() {
           </h2>
 
           <p className="mx-auto mt-4 max-w-2xl text-primary-light">
-            Daftar sekarang dan mulai pelajari literasi keuangan melalui PD FLC.
+            Daftar sekarang dan mulai pelajari literasi keuangan melalui PDFLC.
           </p>
 
           <Link
