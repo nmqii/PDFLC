@@ -309,7 +309,7 @@ function Navbar() {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Navbar utama */}
-        <div className="flex h-[72px] items-center justify-between">
+        <div className="flex h-18 items-center justify-between">
           {/* Logo */}
           <Link
             to="/"
@@ -322,7 +322,7 @@ function Navbar() {
 
             <div className="hidden sm:block">
               <p className="text-lg font-bold leading-none tracking-tight text-white">
-                PD FLC
+                PDFLC
               </p>
 
               <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.18em] text-blue-100">
@@ -415,7 +415,7 @@ function Navbar() {
 
                 {/* Nama user */}
                 <div className="hidden lg:block">
-                  <p className="max-w-[150px] truncate text-xs font-medium text-blue-100">
+                  <p className="max-w-37.5 truncate text-xs font-medium text-blue-100">
                     {userName}
                   </p>
                 </div>
