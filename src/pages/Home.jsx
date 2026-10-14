@@ -81,7 +81,7 @@ function Home() {
             {/* Modul */}
             <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-light text-xl">
-                📚
+                Soon
               </div>
 
               <h3 className="text-xl font-bold text-gray-900">
@@ -97,7 +97,7 @@ function Home() {
             {/* Video */}
             <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-light text-xl">
-                🎥
+                Soon
               </div>
 
               <h3 className="text-xl font-bold text-gray-900">
@@ -113,7 +113,7 @@ function Home() {
             {/* AI */}
             <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-light text-xl">
-                🤖
+                Soon
               </div>
 
               <h3 className="text-xl font-bold text-gray-900">

@@ -128,7 +128,7 @@ function Dashboard() {
         <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
             <div className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1 text-sm font-medium text-blue-100 backdrop-blur-sm">
-              Dashboard PD FLC
+              Dashboard PDFLC
             </div>
 
             <h1 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
@@ -310,7 +310,7 @@ function Dashboard() {
               className="group rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-primary/30 hover:shadow-md"
             >
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-yellow-100 text-xl">
-                💬
+                Soon
               </div>
 
               <h3 className="mt-5 text-lg font-bold text-gray-900">
