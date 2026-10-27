@@ -13,7 +13,7 @@ app.use(express.json())
 app.get('/api/health', (req, res) => {
     res.json({
         success: true,
-        message: 'Backend PD FLC berjalan'
+        message: 'Backend PDFLC berjalan'
     })
 })
 
