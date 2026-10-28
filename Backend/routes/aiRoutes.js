@@ -13,7 +13,7 @@ router.get('/questions', async (req, res) => {
             .order('category', { ascending: true })
 
         if (error) {
-            console.error('Gagal mengambil daftar pertanyaan:', error)
+            console.error('Gagal mengambil daftar pertanyaan dari Supabase.')
 
             return res.status(500).json({
                 success: false,
@@ -68,7 +68,7 @@ router.post('/chat', async (req, res) => {
             .maybeSingle()
 
         if (error) {
-            console.error('Gagal mengambil pertanyaan:', error)
+            console.error('Gagal mengambil jawaban dari Supabase.')
 
             return res.status(500).json({
                 success: false,

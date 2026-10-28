@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
 import { supabase } from "../lib/supabaseClient";
+import LiveSupportChat from "./LiveSupportChat";
 
 const API_URL = "http://localhost:5000/api/ai";
 
@@ -8,6 +9,7 @@ function FloatingChatbot() {
   const { user } = useContext(AuthContext);
 
   const [isOpen, setIsOpen] = useState(false);
+  const [activeView, setActiveView] = useState("faq");
   const [questions, setQuestions] = useState([]);
   const [userName, setUserName] = useState("");
   const [messages, setMessages] = useState([
@@ -20,7 +22,6 @@ function FloatingChatbot() {
   const [loadingAnswer, setLoadingAnswer] = useState(false);
   const [error, setError] = useState("");
 
-  // Mengambil nama pengguna dari Supabase
   useEffect(() => {
     let isMounted = true;
 
@@ -52,7 +53,6 @@ function FloatingChatbot() {
     };
   }, [user]);
 
-  // Memperbarui sapaan dengan nama pengguna
   useEffect(() => {
     setMessages((previous) => {
       if (previous.length !== 1 || previous[0].role !== "assistant") {
@@ -70,9 +70,8 @@ function FloatingChatbot() {
     });
   }, [userName]);
 
-  // Mengambil daftar pertanyaan dari backend
   useEffect(() => {
-    if (!isOpen || questions.length > 0) return;
+    if (!isOpen || activeView !== "faq" || questions.length > 0) return;
 
     let isMounted = true;
 
@@ -96,9 +95,7 @@ function FloatingChatbot() {
           setError("Pertanyaan gagal dimuat. Pastikan backend berjalan.");
         }
       } finally {
-        if (isMounted) {
-          setLoadingQuestions(false);
-        }
+        if (isMounted) setLoadingQuestions(false);
       }
     }
 
@@ -107,9 +104,8 @@ function FloatingChatbot() {
     return () => {
       isMounted = false;
     };
-  }, [isOpen, questions.length]);
+  }, [isOpen, activeView, questions.length]);
 
-  // Mengirim pertanyaan dan menerima jawaban
   async function handleQuestionClick(item) {
     if (loadingAnswer) return;
 
@@ -159,7 +155,7 @@ function FloatingChatbot() {
         className={`absolute bottom-[calc(100%+16px)] right-0 flex h-[min(650px,calc(100dvh-110px))] w-[min(440px,calc(100vw-32px))] origin-bottom-right flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl transition-[opacity,transform,visibility] duration-300 ease-out motion-reduce:transition-none ${
           isOpen
             ? "visible translate-y-0 scale-100 opacity-100"
-            : "invisible translate-y-4 scale-95 opacity-0 pointer-events-none"
+            : "invisible pointer-events-none translate-y-4 scale-95 opacity-0"
         }`}
       >
         <header className="flex shrink-0 items-center justify-between bg-blue-600 px-5 py-4 text-white">
@@ -202,97 +198,126 @@ function FloatingChatbot() {
           </button>
         </header>
 
-        <div
-          className="flex-1 space-y-4 overflow-y-auto bg-slate-50 p-4"
-          aria-live="polite"
-        >
-          {messages.map((message, index) => (
-            <div
-              key={`${index}-${message.role}`}
-              className={`flex ${
-                message.role === "user" ? "justify-end" : "justify-start"
-              }`}
-            >
+        <div className="flex shrink-0 gap-2 border-b border-slate-200 bg-white px-4 py-3">
+          <button
+            type="button"
+            onClick={() => setActiveView("faq")}
+            aria-pressed={activeView === "faq"}
+            className={`flex-1 rounded-lg border border-primary px-3 py-2 text-sm font-semibold transition ${
+              activeView === "faq"
+                ? "bg-primary text-white"
+                : "bg-white text-primary hover:bg-primary-light"
+            }`}
+          >
+            Tanya FAQ
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveView("support")}
+            aria-pressed={activeView === "support"}
+            className={`flex-1 rounded-lg border border-primary px-3 py-2 text-sm font-semibold transition ${
+              activeView === "support"
+                ? "bg-primary text-white"
+                : "bg-white text-primary hover:bg-primary-light"
+            }`}
+          >
+            Hubungi CS
+          </button>
+        </div>
+
+        {activeView === "faq" ? (
+          <div
+            className="flex-1 space-y-4 overflow-y-auto bg-slate-50 p-4"
+            aria-live="polite"
+          >
+            {messages.map((message, index) => (
               <div
-                className={`max-w-[90%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                  message.role === "user"
-                    ? "rounded-br-sm bg-blue-600 text-white"
-                    : "rounded-bl-sm border border-slate-200 bg-white text-slate-800"
+                key={`${index}-${message.role}`}
+                className={`flex ${
+                  message.role === "user" ? "justify-end" : "justify-start"
                 }`}
               >
-                {message.text}
-              </div>
-            </div>
-          ))}
-
-          {(!hasUserAsked || (!loadingAnswer && messages.length > 1)) && (
-            <div className="space-y-3">
-              <p className="text-sm font-semibold text-slate-700">
-                💡 Pilih topik yang ingin kamu pelajari:
-              </p>
-
-              {loadingQuestions && (
-                <p className="text-sm text-slate-500">Memuat pertanyaan...</p>
-              )}
-
-              {questions.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  disabled={loadingAnswer}
-                  onClick={() => handleQuestionClick(item)}
-                  className="group w-full rounded-xl border border-slate-200 bg-white p-3 text-left transition duration-200 hover:-translate-y-0.5 hover:border-blue-400 hover:bg-blue-50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none"
+                <div
+                  className={`max-w-[90%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                    message.role === "user"
+                      ? "rounded-br-sm bg-blue-600 text-white"
+                      : "rounded-bl-sm border border-slate-200 bg-white text-slate-800"
+                  }`}
                 >
-                  <span className="mb-1 block text-xs font-medium text-blue-600">
-                    {item.category}
-                  </span>
-                  <span className="text-sm leading-relaxed text-slate-700 group-hover:text-blue-700">
-                    {item.question}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {loadingAnswer && (
-            <div className="flex justify-start">
-              <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500">
-                Sedang menyiapkan jawaban...
+                  {message.text}
+                </div>
               </div>
-            </div>
-          )}
+            ))}
 
-          {error && (
-            <div className="space-y-2" role="alert">
-              <p className="text-sm text-red-600">{error}</p>
+            {(!hasUserAsked || (!loadingAnswer && messages.length > 1)) && (
+              <div className="space-y-3">
+                <p className="text-sm font-semibold text-slate-700">
+                  💡 Pilih topik yang ingin kamu pelajari:
+                </p>
 
-              {questions.length === 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuestions([]);
-                    setError("");
-                    setLoadingQuestions(false);
-                    setIsOpen(false);
-                    requestAnimationFrame(() => setIsOpen(true));
-                  }}
-                  className="text-sm font-medium text-blue-600 underline"
-                >
-                  Coba muat ulang pertanyaan
-                </button>
-              )}
-            </div>
-          )}
+                {loadingQuestions && (
+                  <p className="text-sm text-slate-500">Memuat pertanyaan...</p>
+                )}
 
-          {!loadingQuestions &&
-            questions.length === 0 &&
-            !error &&
-            !hasUserAsked && (
-              <p className="text-sm text-slate-500">
-                Belum ada pertanyaan tersedia.
-              </p>
+                {questions.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={loadingAnswer}
+                    onClick={() => handleQuestionClick(item)}
+                    className="group w-full rounded-xl border border-slate-200 bg-white p-3 text-left transition duration-200 hover:-translate-y-0.5 hover:border-blue-400 hover:bg-blue-50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none"
+                  >
+                    <span className="mb-1 block text-xs font-medium text-blue-600">
+                      {item.category}
+                    </span>
+                    <span className="text-sm leading-relaxed text-slate-700 group-hover:text-blue-700">
+                      {item.question}
+                    </span>
+                  </button>
+                ))}
+              </div>
             )}
-        </div>
+
+            {loadingAnswer && (
+              <div className="flex justify-start">
+                <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500">
+                  Sedang menyiapkan jawaban...
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <div className="space-y-2" role="alert">
+                <p className="text-sm text-red-600">{error}</p>
+
+                {questions.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuestions([]);
+                      setError("");
+                    }}
+                    className="text-sm font-medium text-blue-600 underline"
+                  >
+                    Coba muat ulang pertanyaan
+                  </button>
+                )}
+              </div>
+            )}
+
+            {!loadingQuestions &&
+              questions.length === 0 &&
+              !error &&
+              !hasUserAsked && (
+                <p className="text-sm text-slate-500">
+                  Belum ada pertanyaan tersedia.
+                </p>
+              )}
+          </div>
+        ) : (
+          <LiveSupportChat />
+        )}
 
         <footer className="shrink-0 border-t border-slate-200 bg-white px-4 py-3">
           <p className="text-center text-xs text-slate-500">
