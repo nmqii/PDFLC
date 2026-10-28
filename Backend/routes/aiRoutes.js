@@ -39,7 +39,8 @@ router.get('/questions', async (req, res) => {
 
 router.post('/chat', async (req, res) => {
     try {
-        const { question_id } = req.body
+
+        const { question_id } = req.body ?? {}
 
         if (!question_id) {
             return res.status(400).json({
@@ -47,6 +48,17 @@ router.post('/chat', async (req, res) => {
                 message: 'Silakan pilih pertanyaan terlebih dahulu.'
             })
         }
+
+        if (
+            typeof question_id !== 'string' ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(question_id)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'ID pertanyaan tidak valid.'
+            })
+        }
+
 
         const { data, error } = await supabase
             .from('chatbot_questions')
