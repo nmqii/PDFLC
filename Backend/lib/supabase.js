@@ -19,17 +19,15 @@ export const supabase = createClient(
     supabaseKey
 )
 export async function testSupabaseConnection() {
-    const { data, error, count } = await supabase
+    const { count, error } = await supabase
         .from('chatbot_questions')
-        .select('id, question', { count: 'exact' })
-        .limit(5)
+        .select('id', { count: 'exact', head: true })
 
     if (error) {
-        console.error('Tes Supabase gagal:', error)
+        console.error('Tes Supabase gagal:', error.message)
         return
     }
 
     console.log('Tes Supabase berhasil.')
-    console.log('Jumlah baris:', count)
-    console.log('Data pertanyaan:', data)
+    console.log('Jumlah pertanyaan FAQ:', count)
 }
