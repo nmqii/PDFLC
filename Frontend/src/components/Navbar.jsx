@@ -10,7 +10,7 @@ import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../context/useAuth";
 
 function Navbar() {
-  const { user } = useAuth();
+  const { user, role, loadingRole } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -58,34 +58,49 @@ function Navbar() {
   }, [user]);
 
   // Konfigurasi menu navbar
+
   const desktopMenus = [
     {
       key: "home",
       label: "Home",
       path: "/",
-      visible: true,
+      visible: !user || role === "user",
       isActive: (pathname) => pathname === "/",
     },
     {
       key: "about",
       label: "Tentang Kami",
       path: "/about",
-      visible: true,
+      visible: !user || role === "user",
       isActive: (pathname) => pathname === "/about",
     },
     {
       key: "modules",
       label: "Modul",
       path: "/modules",
-      visible: !!user,
+      visible: !!user && role === "user",
       isActive: (pathname) => pathname.startsWith("/modules"),
     },
     {
       key: "dashboard",
       label: "Dashboard",
       path: "/dashboard",
-      visible: !!user,
+      visible: !!user && role === "user",
       isActive: (pathname) => pathname === "/dashboard",
+    },
+    {
+      key: "cs",
+      label: "Dashboard CS",
+      path: "/cs",
+      visible: !!user && role === "cs",
+      isActive: (pathname) => pathname === "/cs",
+    },
+    {
+      key: "admin",
+      label: "Dashboard Admin",
+      path: "/admin",
+      visible: !!user && role === "admin",
+      isActive: (pathname) => pathname === "/admin",
     },
   ];
 

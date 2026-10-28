@@ -6,7 +6,7 @@ import LiveSupportChat from "./LiveSupportChat";
 const API_URL = "http://localhost:5000/api/ai";
 
 function FloatingChatbot() {
-  const { user } = useContext(AuthContext);
+  const { user, role, loadingRole } = useContext(AuthContext);
 
   const [isOpen, setIsOpen] = useState(false);
   const [activeView, setActiveView] = useState("faq");
@@ -146,6 +146,9 @@ function FloatingChatbot() {
   }
 
   const hasUserAsked = messages.some((message) => message.role === "user");
+  if (user && (loadingRole || role === "cs" || role === "admin")) {
+    return null;
+  }
 
   return (
     <div className="fixed bottom-5 right-5 z-50">

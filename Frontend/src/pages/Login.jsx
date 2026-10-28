@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
+import { useAuth } from "../context/useAuth";
 
 function Login() {
   const navigate = useNavigate();
+  const { role, loadingRole } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,7 +31,23 @@ function Login() {
     }
 
     setLoading(false);
-    navigate("/dashboard");
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", (await supabase.auth.getUser()).data.user.id)
+      .single();
+
+    if (profileError) {
+      setError("Gagal memeriksa role akun. Silakan coba lagi.");
+      return;
+    }
+
+    if (profile.role === "cs" || profile.role === "admin") {
+      navigate("/cs");
+    } else {
+      navigate("/dashboard");
+    }
   }
 
   return (

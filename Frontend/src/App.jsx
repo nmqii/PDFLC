@@ -9,6 +9,7 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import Modules from "./pages/Modules";
 import ModuleDetail from "./pages/ModuleDetail";
+import CSDashboard from "./pages/CSDashboard";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -45,6 +46,15 @@ function App() {
             element={
               <ProtectedRoute>
                 <ModuleDetail />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/cs"
+            element={
+              <ProtectedRoute allowedRoles={["cs", "admin"]}>
+                <CSDashboard />
               </ProtectedRoute>
             }
           />

@@ -6,6 +6,7 @@ function LiveSupportChat() {
   const { user } = useContext(AuthContext);
 
   const [conversationId, setConversationId] = useState(null);
+  const [conversationStatus, setConversationStatus] = useState("open");
   const [messages, setMessages] = useState([]);
   const [messageText, setMessageText] = useState("");
   const [loading, setLoading] = useState(true);
@@ -20,7 +21,7 @@ function LiveSupportChat() {
     }
 
     let active = true;
-    let channel;
+    let channels = [];
 
     async function initializeChat() {
       setLoading(true);
@@ -29,7 +30,7 @@ function LiveSupportChat() {
       try {
         const { data: existing, error: findError } = await supabase
           .from("support_conversations")
-          .select("id")
+          .select("id, status")
           .eq("user_id", user.id)
           .eq("status", "open")
           .order("created_at", { ascending: false })
@@ -47,18 +48,21 @@ function LiveSupportChat() {
               user_id: user.id,
               status: "open",
             })
-            .select("id")
+            .select("id, status")
             .single();
 
           if (createError) throw createError;
+
           currentConversationId = created.id;
         }
 
         if (!active) return;
-        setConversationId(currentConversationId);
 
-        channel = supabase
-          .channel(`support-${currentConversationId}`)
+        setConversationId(currentConversationId);
+        setConversationStatus("open");
+
+        const messagesChannel = supabase
+          .channel(`support-messages-${currentConversationId}`)
           .on(
             "postgres_changes",
             {
@@ -75,11 +79,40 @@ function LiveSupportChat() {
                   return previous;
                 }
 
-                return [...previous, payload.new];
+                return [...previous, payload.new].sort(
+                  (a, b) =>
+                    new Date(a.created_at).getTime() -
+                    new Date(b.created_at).getTime(),
+                );
               });
             },
           )
           .subscribe();
+
+        const conversationChannel = supabase
+          .channel(`support-status-${currentConversationId}`)
+          .on(
+            "postgres_changes",
+            {
+              event: "UPDATE",
+              schema: "public",
+              table: "support_conversations",
+              filter: `id=eq.${currentConversationId}`,
+            },
+            (payload) => {
+              if (!active) return;
+
+              setConversationStatus(payload.new.status);
+
+              if (payload.new.status === "closed") {
+                setError("");
+                setMessageText("");
+              }
+            },
+          )
+          .subscribe();
+
+        channels = [messagesChannel, conversationChannel];
 
         const { data: initialMessages, error: messagesError } = await supabase
           .from("support_messages")
@@ -88,9 +121,11 @@ function LiveSupportChat() {
           .order("created_at", { ascending: true });
 
         if (messagesError) throw messagesError;
+
         if (active) setMessages(initialMessages || []);
       } catch (err) {
         console.error("Gagal membuka live chat:", err.message);
+
         if (active) {
           setError("Live chat belum dapat dibuka. Silakan coba lagi.");
         }
@@ -103,19 +138,28 @@ function LiveSupportChat() {
 
     return () => {
       active = false;
-      if (channel) supabase.removeChannel(channel);
+      channels.forEach((channel) => supabase.removeChannel(channel));
     };
   }, [user?.id]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, conversationStatus]);
 
   async function handleSend(event) {
     event.preventDefault();
 
     const body = messageText.trim();
-    if (!body || !conversationId || !user?.id || sending) return;
+
+    if (
+      !body ||
+      !conversationId ||
+      !user?.id ||
+      sending ||
+      conversationStatus !== "open"
+    ) {
+      return;
+    }
 
     setSending(true);
     setError("");
@@ -129,7 +173,15 @@ function LiveSupportChat() {
           body,
         });
 
-      if (sendError) throw sendError;
+      if (sendError) {
+        if (sendError.code === "42501") {
+          setConversationStatus("closed");
+          setError("");
+          return;
+        }
+
+        throw sendError;
+      }
 
       setMessageText("");
     } catch (err) {
@@ -138,6 +190,14 @@ function LiveSupportChat() {
     } finally {
       setSending(false);
     }
+  }
+
+  function formatMessageTime(timestamp) {
+    return new Date(timestamp).toLocaleTimeString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   }
 
   if (!user) {
@@ -185,7 +245,9 @@ function LiveSupportChat() {
           return (
             <div
               key={message.id}
-              className={`flex ${isOwnMessage ? "justify-end" : "justify-start"}`}
+              className={`flex ${
+                isOwnMessage ? "justify-end" : "justify-start"
+              }`}
             >
               <div
                 className={`max-w-[90%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-relaxed ${
@@ -200,15 +262,25 @@ function LiveSupportChat() {
                     isOwnMessage ? "text-blue-100" : "text-slate-400"
                   }`}
                 >
-                  {new Date(message.created_at).toLocaleTimeString("id-ID", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {formatMessageTime(message.created_at)}
                 </p>
               </div>
             </div>
           );
         })}
+
+        {conversationStatus === "closed" && (
+          <div
+            role="status"
+            className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+          >
+            <p className="font-semibold">Percakapan telah diselesaikan</p>
+            <p className="mt-1">
+              Customer Service telah menutup percakapan ini. Kamu tidak dapat
+              mengirim pesan baru pada percakapan tersebut.
+            </p>
+          </div>
+        )}
 
         {error && (
           <p role="alert" className="text-sm text-red-600">
@@ -221,25 +293,38 @@ function LiveSupportChat() {
 
       <form
         onSubmit={handleSend}
-        className="flex shrink-0 items-end gap-2 border-t border-slate-200 bg-white p-3"
+        className="flex shrink-0 items-center gap-2 border-t border-slate-200 bg-white p-3"
       >
-        <textarea
+        <input
+          type="text"
           value={messageText}
           onChange={(event) => setMessageText(event.target.value)}
-          placeholder="Tulis pesan untuk CS..."
-          rows={2}
+          placeholder={
+            conversationStatus === "closed"
+              ? "Percakapan telah selesai"
+              : "Tulis pesan untuk CS..."
+          }
           maxLength={4000}
-          disabled={loading || !conversationId || sending}
-          className="min-w-0 flex-1 resize-none rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100"
+          disabled={
+            loading ||
+            !conversationId ||
+            sending ||
+            conversationStatus !== "open"
+          }
+          className="h-11 min-w-0 flex-1 rounded-xl border border-slate-300 px-3 text-sm leading-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100"
           aria-label="Pesan untuk CS"
         />
 
         <button
           type="submit"
           disabled={
-            loading || !conversationId || !messageText.trim() || sending
+            loading ||
+            !conversationId ||
+            !messageText.trim() ||
+            sending ||
+            conversationStatus !== "open"
           }
-          className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {sending ? "..." : "Kirim"}
         </button>
