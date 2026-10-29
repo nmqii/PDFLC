@@ -6,6 +6,7 @@ export const AuthContext = createContext();
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [role, setRole] = useState(null);
+  const [roleUserId, setRoleUserId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadingRole, setLoadingRole] = useState(false);
 
@@ -21,7 +22,7 @@ export function AuthProvider({ children }) {
 
       if (!isMounted) return;
 
-      setSession(data.session);
+      setSession(data?.session ?? null);
       setLoading(false);
     }
 
@@ -43,29 +44,47 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let isMounted = true;
+    const userId = session?.user?.id;
+
+    if (!userId) {
+      setRole(null);
+      setRoleUserId(null);
+      setLoadingRole(false);
+
+      return () => {
+        isMounted = false;
+      };
+    }
+
+    setRole(null);
+    setRoleUserId(null);
+    setLoadingRole(true);
 
     async function getUserRole() {
-      if (!session?.user?.id) {
-        setRole(null);
-        setLoadingRole(false);
-        return;
-      }
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", userId)
+          .maybeSingle();
 
-      setLoadingRole(true);
+        if (error) throw error;
 
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", session.user.id)
-        .maybeSingle();
-
-      if (error) {
+        if (isMounted) {
+          setRole(data?.role ?? null);
+          setRoleUserId(userId);
+        }
+      } catch (error) {
         console.error("Gagal mengambil role:", error.message);
-      }
 
-      if (isMounted) {
-        setRole(error ? null : (data?.role ?? null));
-        setLoadingRole(false);
+        if (isMounted) {
+          setRole(null);
+          setRoleUserId(userId);
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingRole(false);
+        }
       }
     }
 
@@ -76,14 +95,19 @@ export function AuthProvider({ children }) {
     };
   }, [session?.user?.id]);
 
+  const currentUserId = session?.user?.id ?? null;
+  const currentRole = roleUserId === currentUserId ? role : null;
+  const currentLoadingRole =
+    Boolean(currentUserId) && (loadingRole || roleUserId !== currentUserId);
+
   return (
     <AuthContext.Provider
       value={{
         session,
         user: session?.user ?? null,
-        role,
+        role: currentRole,
         loading,
-        loadingRole,
+        loadingRole: currentLoadingRole,
       }}
     >
       {children}

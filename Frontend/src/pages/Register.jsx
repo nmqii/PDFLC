@@ -21,6 +21,11 @@ function Register() {
     setError("");
     setSuccess("");
 
+    if (!nama.trim() || !namaUmkm.trim() || !email.trim()) {
+      setError("Nama, nama UMKM, dan email wajib diisi.");
+      return;
+    }
+
     if (password !== konfirmasiPassword) {
       setError("Konfirmasi password tidak sesuai.");
       return;
@@ -33,33 +38,38 @@ function Register() {
 
     setLoading(true);
 
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          nama,
-          nama_umkm: namaUmkm,
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            nama: nama.trim(),
+            nama_umkm: namaUmkm.trim(),
+          },
         },
-      },
-    });
+      });
 
-    if (error) {
-      setError(error.message);
+      if (error) {
+        setError(error.message);
+        return;
+      }
+
+      if (data.session) {
+        navigate("/dashboard");
+        return;
+      }
+
+      setSuccess(
+        "Registrasi berhasil. Silakan cek email dan klik tautan verifikasi sebelum login.",
+      );
+    } catch {
+      setError(
+        "Terjadi gangguan saat mendaftar. Periksa koneksi internet dan coba lagi.",
+      );
+    } finally {
       setLoading(false);
-      return;
     }
-
-    setLoading(false);
-
-    if (data.session) {
-      navigate("/dashboard");
-      return;
-    }
-
-    setSuccess(
-      "Registrasi berhasil. Silakan cek email untuk melakukan verifikasi akun.",
-    );
   }
 
   return (

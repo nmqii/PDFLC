@@ -19,34 +19,51 @@ function Login() {
     setError("");
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
 
-    if (error) {
-      setError(error.message);
+      if (error) {
+        setError("Email atau password salah, atau akun belum dapat digunakan.");
+        return;
+      }
+
+      const userId = data.user?.id;
+
+      if (!userId) {
+        await supabase.auth.signOut();
+        setError("Sesi login tidak ditemukan. Silakan coba lagi.");
+        return;
+      }
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", userId)
+        .maybeSingle();
+
+      if (profileError || !profile) {
+        await supabase.auth.signOut();
+        setError("Profil akun tidak dapat diverifikasi. Silakan coba lagi.");
+        return;
+      }
+
+      if (profile.role === "cs" || profile.role === "admin") {
+        navigate("/cs", { replace: true });
+      } else if (profile.role === "user") {
+        navigate("/dashboard", { replace: true });
+      } else {
+        await supabase.auth.signOut();
+        setError("Role akun tidak valid. Silakan hubungi administrator.");
+      }
+    } catch {
+      setError(
+        "Terjadi gangguan saat login. Periksa koneksi internet dan coba lagi.",
+      );
+    } finally {
       setLoading(false);
-      return;
-    }
-
-    setLoading(false);
-
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", (await supabase.auth.getUser()).data.user.id)
-      .single();
-
-    if (profileError) {
-      setError("Gagal memeriksa role akun. Silakan coba lagi.");
-      return;
-    }
-
-    if (profile.role === "cs" || profile.role === "admin") {
-      navigate("/cs");
-    } else {
-      navigate("/dashboard");
     }
   }
 
