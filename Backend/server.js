@@ -6,6 +6,7 @@ import { testSupabaseConnection } from './lib/supabase.js'
 import rateLimit from 'express-rate-limit'
 
 const app = express()
+app.disable('x-powered-by')
 const PORT = process.env.PORT || 5000
 
 app.use(cors({
@@ -33,6 +34,31 @@ app.get('/api/health', (req, res) => {
 })
 
 app.use('/api/ai', aiLimiter, aiRoutes)
+
+app.use((req, res) => {
+    res.status(404).json({
+        success: false,
+        message: 'Endpoint tidak ditemukan.'
+    })
+})
+
+app.use((err, req, res, next) => {
+    if (err.type === 'entity.parse.failed') {
+        return res.status(400).json({
+            success: false,
+            message: 'Format JSON tidak valid.'
+        })
+    }
+
+    console.error('Terjadi kesalahan pada backend:', err.message)
+
+    return res.status(err.status || 500).json({
+        success: false,
+        message: err.status && err.status < 500
+            ? 'Permintaan tidak valid.'
+            : 'Terjadi kesalahan pada server.'
+    })
+})
 
 app.listen(PORT, () => {
     console.log(`Backend berjalan di http://localhost:${PORT}`)
