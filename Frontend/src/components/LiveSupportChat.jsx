@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { AuthContext } from "../context/AuthContext";
+import { AuthContext } from "../context/AuthContextValue";
 import { supabase } from "../lib/supabaseClient";
 
 function LiveSupportChat() {
@@ -16,7 +16,6 @@ function LiveSupportChat() {
 
   useEffect(() => {
     if (!user?.id) {
-      setLoading(false);
       return;
     }
 

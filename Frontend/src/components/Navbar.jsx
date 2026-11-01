@@ -2,15 +2,17 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
+
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../context/useAuth";
 
 function Navbar() {
-  const { user, role, loadingRole } = useAuth();
+  const { user, role } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -59,50 +61,53 @@ function Navbar() {
 
   // Konfigurasi menu navbar
 
-  const desktopMenus = [
-    {
-      key: "home",
-      label: "Home",
-      path: "/",
-      visible: !user || role === "user",
-      isActive: (pathname) => pathname === "/",
-    },
-    {
-      key: "about",
-      label: "Tentang Kami",
-      path: "/about",
-      visible: !user || role === "user",
-      isActive: (pathname) => pathname === "/about",
-    },
-    {
-      key: "modules",
-      label: "Modul",
-      path: "/modules",
-      visible: !!user && role === "user",
-      isActive: (pathname) => pathname.startsWith("/modules"),
-    },
-    {
-      key: "dashboard",
-      label: "Dashboard",
-      path: "/dashboard",
-      visible: !!user && role === "user",
-      isActive: (pathname) => pathname === "/dashboard",
-    },
-    {
-      key: "cs",
-      label: "Dashboard CS",
-      path: "/cs",
-      visible: !!user && role === "cs",
-      isActive: (pathname) => pathname === "/cs",
-    },
-    {
-      key: "admin",
-      label: "Dashboard Admin",
-      path: "/admin",
-      visible: !!user && role === "admin",
-      isActive: (pathname) => pathname === "/admin",
-    },
-  ];
+  const desktopMenus = useMemo(
+    () => [
+      {
+        key: "home",
+        label: "Home",
+        path: "/",
+        visible: !user || role === "user",
+        isActive: (pathname) => pathname === "/",
+      },
+      {
+        key: "about",
+        label: "Tentang Kami",
+        path: "/about",
+        visible: !user || role === "user",
+        isActive: (pathname) => pathname === "/about",
+      },
+      {
+        key: "modules",
+        label: "Modul",
+        path: "/modules",
+        visible: !!user && role === "user",
+        isActive: (pathname) => pathname.startsWith("/modules"),
+      },
+      {
+        key: "dashboard",
+        label: "Dashboard",
+        path: "/dashboard",
+        visible: !!user && role === "user",
+        isActive: (pathname) => pathname === "/dashboard",
+      },
+      {
+        key: "cs",
+        label: "Dashboard CS",
+        path: "/cs",
+        visible: !!user && role === "cs",
+        isActive: (pathname) => pathname === "/cs",
+      },
+      {
+        key: "admin",
+        label: "Dashboard Admin",
+        path: "/admin",
+        visible: !!user && role === "admin",
+        isActive: (pathname) => pathname === "/admin",
+      },
+    ],
+    [user, role],
+  );
 
   // Menentukan menu yang sedang aktif
   const getActiveMenuKey = useCallback(() => {

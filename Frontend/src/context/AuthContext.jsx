@@ -1,14 +1,11 @@
-import { createContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
-
-export const AuthContext = createContext();
+import { AuthContext } from "./AuthContextValue";
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
-  const [role, setRole] = useState(null);
-  const [roleUserId, setRoleUserId] = useState(null);
+  const [roleResult, setRoleResult] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [loadingRole, setLoadingRole] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -42,23 +39,20 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  const userId = session?.user?.id ?? null;
+  const accessToken = session?.access_token ?? null;
+
+  const roleSessionKey =
+    userId && accessToken ? `${userId}:${accessToken}` : null;
+
   useEffect(() => {
     let isMounted = true;
-    const userId = session?.user?.id;
 
-    if (!userId) {
-      setRole(null);
-      setRoleUserId(null);
-      setLoadingRole(false);
-
+    if (!userId || !roleSessionKey) {
       return () => {
         isMounted = false;
       };
     }
-
-    setRole(null);
-    setRoleUserId(null);
-    setLoadingRole(true);
 
     async function getUserRole() {
       try {
@@ -71,19 +65,19 @@ export function AuthProvider({ children }) {
         if (error) throw error;
 
         if (isMounted) {
-          setRole(data?.role ?? null);
-          setRoleUserId(userId);
+          setRoleResult({
+            sessionKey: roleSessionKey,
+            role: data?.role ?? null,
+          });
         }
       } catch (error) {
         console.error("Gagal mengambil role:", error.message);
 
         if (isMounted) {
-          setRole(null);
-          setRoleUserId(userId);
-        }
-      } finally {
-        if (isMounted) {
-          setLoadingRole(false);
+          setRoleResult({
+            sessionKey: roleSessionKey,
+            role: null,
+          });
         }
       }
     }
@@ -93,12 +87,13 @@ export function AuthProvider({ children }) {
     return () => {
       isMounted = false;
     };
-  }, [session?.user?.id]);
+  }, [userId, roleSessionKey]);
 
-  const currentUserId = session?.user?.id ?? null;
-  const currentRole = roleUserId === currentUserId ? role : null;
-  const currentLoadingRole =
-    Boolean(currentUserId) && (loadingRole || roleUserId !== currentUserId);
+  const roleIsCurrent = roleResult?.sessionKey === roleSessionKey;
+
+  const currentRole = roleIsCurrent ? roleResult.role : null;
+
+  const currentLoadingRole = Boolean(userId) && !roleIsCurrent;
 
   return (
     <AuthContext.Provider

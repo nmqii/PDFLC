@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
-import { useAuth } from "../context/useAuth";
 
 function Login() {
   const navigate = useNavigate();
-  const { role, loadingRole } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

@@ -1,9 +1,9 @@
 import { useContext, useEffect, useState } from "react";
-import { AuthContext } from "../context/AuthContext";
+import { AuthContext } from "../context/AuthContextValue";
 import { supabase } from "../lib/supabaseClient";
 import LiveSupportChat from "./LiveSupportChat";
 
-const API_URL = "http://localhost:5000/api/ai";
+const API_URL = import.meta.env.VITE_API_URL;
 
 function FloatingChatbot() {
   const { user, role, loadingRole } = useContext(AuthContext);
@@ -19,6 +19,7 @@ function FloatingChatbot() {
     },
   ]);
   const [loadingQuestions, setLoadingQuestions] = useState(false);
+  const [questionRetry, setQuestionRetry] = useState(0);
   const [loadingAnswer, setLoadingAnswer] = useState(false);
   const [error, setError] = useState("");
 
@@ -54,23 +55,6 @@ function FloatingChatbot() {
   }, [user]);
 
   useEffect(() => {
-    setMessages((previous) => {
-      if (previous.length !== 1 || previous[0].role !== "assistant") {
-        return previous;
-      }
-
-      return [
-        {
-          ...previous[0],
-          text: userName
-            ? `Halo, ${userName}! 👋 Senang bertemu denganmu. Ada yang ingin kamu pelajari tentang literasi keuangan hari ini?`
-            : "Halo! 👋 Ada yang ingin kamu pelajari tentang literasi keuangan hari ini?",
-        },
-      ];
-    });
-  }, [userName]);
-
-  useEffect(() => {
     if (!isOpen || activeView !== "faq" || questions.length > 0) return;
 
     let isMounted = true;
@@ -104,7 +88,7 @@ function FloatingChatbot() {
     return () => {
       isMounted = false;
     };
-  }, [isOpen, activeView, questions.length]);
+  }, [isOpen, activeView, questions.length, questionRetry]);
 
   async function handleQuestionClick(item) {
     if (loadingAnswer) return;
@@ -144,6 +128,10 @@ function FloatingChatbot() {
       setLoadingAnswer(false);
     }
   }
+
+  const welcomeMessage = userName
+    ? `Halo, ${userName}! 👋 Senang bertemu denganmu. Ada yang ingin kamu pelajari tentang literasi keuangan hari ini?`
+    : "Halo! 👋 Ada yang ingin kamu pelajari tentang literasi keuangan hari ini?";
 
   const hasUserAsked = messages.some((message) => message.role === "user");
   if (user && (loadingRole || role === "cs" || role === "admin")) {
@@ -248,7 +236,9 @@ function FloatingChatbot() {
                       : "rounded-bl-sm border border-slate-200 bg-white text-slate-800"
                   }`}
                 >
-                  {message.text}
+                  {index === 0 && messages.length === 1
+                    ? welcomeMessage
+                    : message.text}
                 </div>
               </div>
             ))}
@@ -298,8 +288,8 @@ function FloatingChatbot() {
                   <button
                     type="button"
                     onClick={() => {
-                      setQuestions([]);
                       setError("");
+                      setQuestionRetry((previous) => previous + 1);
                     }}
                     className="text-sm font-medium text-blue-600 underline"
                   >

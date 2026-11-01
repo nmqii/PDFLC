@@ -60,6 +60,7 @@ function CSDashboard() {
     }
 
     const profileMap = {};
+
     (profileData ?? []).forEach((profile) => {
       profileMap[profile.id] = profile;
     });
@@ -101,22 +102,13 @@ function CSDashboard() {
   }, []);
 
   const fetchMessages = useCallback(async (conversationId) => {
-    setLoadingMessages(true);
-
     const { data, error } = await supabase
       .from("support_messages")
       .select("id, conversation_id, sender_id, body, created_at")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true });
 
-    if (error) {
-      setError(error.message);
-    } else {
-      setMessages(data ?? []);
-      setError("");
-    }
-
-    setLoadingMessages(false);
+    return { data, error };
   }, []);
 
   useEffect(() => {
@@ -125,7 +117,10 @@ function CSDashboard() {
     async function load() {
       setLoading(true);
       await fetchConversations();
-      if (active) setLoading(false);
+
+      if (active) {
+        setLoading(false);
+      }
     }
 
     load();
@@ -153,11 +148,27 @@ function CSDashboard() {
 
   useEffect(() => {
     if (!selectedConversation) {
-      setMessages([]);
       return;
     }
 
-    fetchMessages(selectedConversation.id);
+    let active = true;
+
+    async function loadMessages() {
+      const { data, error } = await fetchMessages(selectedConversation.id);
+
+      if (!active) return;
+
+      if (error) {
+        setError(error.message);
+      } else {
+        setMessages(data ?? []);
+        setError("");
+      }
+
+      setLoadingMessages(false);
+    }
+
+    loadMessages();
 
     const channel = supabase
       .channel(`cs-messages-${selectedConversation.id}`)
@@ -169,11 +180,14 @@ function CSDashboard() {
           table: "support_messages",
           filter: `conversation_id=eq.${selectedConversation.id}`,
         },
-        () => fetchMessages(selectedConversation.id),
+        () => {
+          loadMessages();
+        },
       )
       .subscribe();
 
     return () => {
+      active = false;
       supabase.removeChannel(channel);
     };
   }, [selectedConversation, fetchMessages]);
@@ -183,7 +197,9 @@ function CSDashboard() {
 
     const body = messageInput.trim();
 
-    if (!body || !selectedConversation || !user || sending) return;
+    if (!body || !selectedConversation || !user || sending) {
+      return;
+    }
 
     if (selectedConversation.status !== "open") {
       setError("Percakapan ini sudah selesai dan tidak bisa dibalas.");
@@ -193,20 +209,36 @@ function CSDashboard() {
     setSending(true);
     setError("");
 
-    const { error } = await supabase.from("support_messages").insert({
-      conversation_id: selectedConversation.id,
-      sender_id: user.id,
-      body,
-    });
+    try {
+      const { error: insertError } = await supabase
+        .from("support_messages")
+        .insert({
+          conversation_id: selectedConversation.id,
+          sender_id: user.id,
+          body,
+        });
 
-    if (error) {
-      setError(error.message);
-    } else {
+      if (insertError) {
+        setError(insertError.message);
+        return;
+      }
+
       setMessageInput("");
-      await fetchMessages(selectedConversation.id);
-    }
 
-    setSending(false);
+      const { data, error: fetchError } = await fetchMessages(
+        selectedConversation.id,
+      );
+
+      if (fetchError) {
+        setError(fetchError.message);
+      } else {
+        setMessages(data ?? []);
+      }
+    } catch (error) {
+      setError(error.message || "Gagal mengirim pesan.");
+    } finally {
+      setSending(false);
+    }
   }
 
   async function handleCloseConversation() {
@@ -301,7 +333,13 @@ function CSDashboard() {
                     key={conversation.id}
                     type="button"
                     onClick={() => {
+                      if (selectedConversation?.id === conversation.id) {
+                        return;
+                      }
+
                       setError("");
+                      setMessages([]);
+                      setLoadingMessages(true);
                       setSelectedConversation(conversation);
                     }}
                     className={`w-full border-b border-gray-100 p-4 text-left transition ${
@@ -312,6 +350,7 @@ function CSDashboard() {
                       <p className="truncate text-sm font-semibold text-gray-900">
                         {profile?.nama || "Pengguna"}
                       </p>
+
                       <span
                         className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${
                           conversation.status === "open"
@@ -326,6 +365,7 @@ function CSDashboard() {
                     <p className="mt-1 truncate text-xs text-gray-500">
                       {profile?.nama_umkm || "Pengguna PD FLC"}
                     </p>
+
                     <p className="mt-2 text-xs text-gray-400">
                       {new Date(conversation.created_at).toLocaleString(
                         "id-ID",
@@ -355,6 +395,7 @@ function CSDashboard() {
                   <h2 className="truncate font-semibold text-gray-900">
                     {profiles[selectedConversation.user_id]?.nama || "Pengguna"}
                   </h2>
+
                   <p className="mt-1 text-xs text-gray-500">
                     {profiles[selectedConversation.user_id]?.nama_umkm ||
                       "Pengguna PD FLC"}
@@ -400,6 +441,7 @@ function CSDashboard() {
                           <p className="whitespace-pre-wrap break-words text-sm">
                             {message.body}
                           </p>
+
                           <p
                             className={`mt-2 text-[10px] ${
                               isCS ? "text-blue-100" : "text-gray-400"
@@ -407,7 +449,10 @@ function CSDashboard() {
                           >
                             {new Date(message.created_at).toLocaleTimeString(
                               "id-ID",
-                              { hour: "2-digit", minute: "2-digit" },
+                              {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              },
                             )}
                           </p>
                         </div>
@@ -433,6 +478,7 @@ function CSDashboard() {
                   disabled={sending || selectedConversation.status !== "open"}
                   className="min-w-0 flex-1 rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary-light disabled:bg-gray-100"
                 />
+
                 <button
                   type="submit"
                   disabled={
