@@ -24,6 +24,12 @@ function Login() {
       });
 
       if (error) {
+        console.error("Login gagal:", {
+          message: error.message,
+          status: error.status,
+          code: error.code,
+        });
+
         setError("Email atau password salah, atau akun belum dapat digunakan.");
         return;
       }
@@ -48,7 +54,9 @@ function Login() {
         return;
       }
 
-      if (profile.role === "cs" || profile.role === "admin") {
+      if (profile.role === "admin") {
+        navigate("/admin", { replace: true });
+      } else if (profile.role === "cs") {
         navigate("/cs", { replace: true });
       } else if (profile.role === "user") {
         navigate("/dashboard", { replace: true });
