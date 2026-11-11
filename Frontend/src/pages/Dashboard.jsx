@@ -73,22 +73,22 @@ function Dashboard() {
         .from("module_progress")
         .select(
           `
-          id,
-          completed_at,
-          module_id,
-          modules (
-            id,
-            title,
-            category,
-            duration,
-            order_number
-          )
-        `,
+    id,
+    completed_at,
+    module_id,
+    modules!inner (
+      id,
+      title,
+      category,
+      duration,
+      order_number,
+      is_published
+    )
+  `,
         )
         .eq("user_id", user.id)
-        .order("completed_at", {
-          ascending: false,
-        });
+        .eq("modules.is_published", true)
+        .order("completed_at", { ascending: false });
 
       if (error) {
         console.error("Gagal mengambil progres belajar:", error.message);

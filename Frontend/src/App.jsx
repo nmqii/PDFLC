@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import MainLayout from "./layouts/MainLayout";
+import AdminLayout from "./layouts/AdminLayout";
 
 import Home from "./pages/Home";
 import About from "./pages/About";
@@ -11,6 +12,10 @@ import Modules from "./pages/Modules";
 import ModuleDetail from "./pages/ModuleDetail";
 import CSDashboard from "./pages/CSDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
+import AdminOverview from "./pages/admin/AdminOverview";
+import AdminFAQ from "./pages/admin/AdminFAQ";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminSupport from "./pages/admin/AdminSupport";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -59,14 +64,21 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute allowedRoles={["admin"]}>
-                <AdminDashboard />
-              </ProtectedRoute>
-            }
-          />
+        </Route>
+
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<AdminOverview />} />
+          <Route path="modules" element={<AdminDashboard />} />
+          <Route path="faq" element={<AdminFAQ />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="support" element={<AdminSupport />} />
         </Route>
       </Routes>
     </BrowserRouter>

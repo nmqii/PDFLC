@@ -4,6 +4,7 @@ import cors from 'cors'
 import aiRoutes from './routes/aiRoutes.js'
 import { testSupabaseConnection } from './lib/supabase.js'
 import rateLimit from 'express-rate-limit'
+import adminUserRoutes from './routes/adminUserRoutes.js'
 
 const app = express()
 app.disable('x-powered-by')
@@ -36,6 +37,7 @@ app.get('/api/health', (req, res) => {
 })
 
 app.use('/api/ai', aiLimiter, aiRoutes)
+app.use('/api/admin', adminUserRoutes)
 
 app.use((req, res) => {
     res.status(404).json({

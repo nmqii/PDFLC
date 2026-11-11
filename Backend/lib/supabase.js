@@ -31,3 +31,23 @@ export async function testSupabaseConnection() {
     console.log('Tes Supabase berhasil.')
     console.log('Jumlah pertanyaan FAQ:', count)
 }
+
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+if (!supabaseServiceRoleKey) {
+    throw new Error(
+        'SUPABASE_SERVICE_ROLE_KEY belum diatur di file .env'
+    )
+}
+
+export const supabaseAdmin = createClient(
+    supabaseUrl,
+    supabaseServiceRoleKey,
+    {
+        auth: {
+            autoRefreshToken: false,
+            persistSession: false,
+            detectSessionInUrl: false
+        }
+    }
+)
