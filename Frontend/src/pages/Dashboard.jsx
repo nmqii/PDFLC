@@ -305,26 +305,30 @@ function Dashboard() {
               </p>
             </Link>
 
-            <Link
-              to="/chat"
-              className="group rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-primary/30 hover:shadow-md"
+            <button
+              type="button"
+              onClick={() => {
+                window.dispatchEvent(new Event("pdflc:open-live-support"));
+              }}
+              className="group w-full rounded-2xl border border-gray-200 bg-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:border-primary/30 hover:shadow-md"
             >
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-yellow-100 text-xl">
-                Soon
+                💬
               </div>
 
               <h3 className="mt-5 text-lg font-bold text-gray-900">
-                Tanya AI Assistant
+                Hubungi Customer Service
               </h3>
 
               <p className="mt-2 text-sm leading-6 text-gray-500">
-                Tanyakan hal seputar literasi keuangan dan pengelolaan UMKM.
+                Hubungi tim Customer Service jika membutuhkan bantuan seputar
+                platform dan pembelajaran literasi keuangan.
               </p>
 
               <p className="mt-4 text-sm font-semibold text-primary">
-                Mulai Bertanya →
+                Mulai Chat →
               </p>
-            </Link>
+            </button>
           </div>
         </div>
       </section>

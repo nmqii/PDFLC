@@ -323,29 +323,31 @@ function Navbar() {
     <nav
       className={`sticky top-0 z-50 border-b transition-all duration-300 ${
         isScrolled
-          ? "border-white/10 bg-primary/90 shadow-md shadow-blue-950/10 backdrop-blur-md"
-          : "border-primary-dark bg-primary shadow-sm"
+          ? "border-white/10 bg-[#123B78] shadow-md shadow-blue-950/10 backdrop-blur-md"
+          : "border-primary-dark bg-[#123B78] shadow-sm"
       }`}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Navbar utama */}
         <div className="flex h-18 items-center justify-between">
           {/* Logo */}
+
+          {/* Logo */}
           <Link
             to="/"
             onClick={closeMenu}
-            className="group flex items-center gap-3"
+            className="group flex shrink-0 items-center gap-2 sm:gap-3"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent font-black text-gray-900 shadow-sm transition-all duration-300 group-hover:rotate-3 group-hover:scale-105">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent font-black text-gray-900 shadow-sm transition-all duration-300 group-hover:rotate-3 group-hover:scale-105">
               P
             </div>
 
-            <div className="hidden sm:block">
-              <p className="text-lg font-bold leading-none tracking-tight text-white">
+            <div className="block">
+              <p className="text-base font-bold leading-none tracking-tight text-white sm:text-lg">
                 PDFLC
               </p>
 
-              <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.18em] text-blue-100">
+              <p className="mt-1 text-[8px] font-medium uppercase tracking-[0.12em] text-blue-100 sm:text-[10px] sm:tracking-[0.18em]">
                 Financial Learning
               </p>
             </div>

@@ -37,7 +37,7 @@ function About() {
       <section className="bg-primary-light">
         <div className="mx-auto max-w-7xl px-6 py-20">
           <div className="max-w-3xl">
-            <p className="font-semibold text-primary">Tentang PD FLC</p>
+            <p className="font-semibold text-primary">Tentang PDFLC</p>
 
             <h1 className="mt-3 text-4xl font-bold leading-tight text-gray-900 md:text-5xl">
               Belajar Literasi Keuangan

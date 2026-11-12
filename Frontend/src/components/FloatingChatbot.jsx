@@ -24,6 +24,22 @@ function FloatingChatbot() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    function handleOpenLiveSupport() {
+      setActiveView("support");
+      setIsOpen(true);
+    }
+
+    window.addEventListener("pdflc:open-live-support", handleOpenLiveSupport);
+
+    return () => {
+      window.removeEventListener(
+        "pdflc:open-live-support",
+        handleOpenLiveSupport,
+      );
+    };
+  }, []);
+
+  useEffect(() => {
     let isMounted = true;
 
     async function fetchUserName() {
