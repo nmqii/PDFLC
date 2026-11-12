@@ -1,9 +1,39 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { supabase } from "../lib/supabaseClient";
 
 function About() {
+  const [settings, setSettings] = useState(null);
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      const { data, error } = await supabase
+        .from("platform_settings")
+        .select(
+          "platform_name, platform_description, contact_email, contact_phone, address, website",
+        )
+        .eq("id", 1)
+        .single();
+
+      if (!error && data) {
+        setSettings(data);
+      }
+    };
+
+    fetchSettings();
+  }, []);
+
+  const phoneNumber = settings?.contact_phone?.replace(/\D/g, "");
+
+  const platformName =
+    settings?.platform_name || "Prima Digital Financial Learning Center";
+
+  const platformDescription =
+    settings?.platform_description ||
+    "Prima Digital Financial Learning Center merupakan platform pembelajaran digital yang membantu pengguna memahami literasi keuangan melalui materi yang sederhana, praktis, dan mudah diakses.";
+
   return (
     <div className="bg-white">
-      {/* Hero */}
       <section className="bg-primary-light">
         <div className="mx-auto max-w-7xl px-6 py-20">
           <div className="max-w-3xl">
@@ -15,16 +45,12 @@ function About() {
             </h1>
 
             <p className="mt-6 text-lg leading-relaxed text-gray-600">
-              Prima Digital Financial Learning Center merupakan platform
-              pembelajaran digital yang membantu pengguna memahami literasi
-              keuangan melalui materi yang sederhana, praktis, dan mudah
-              diakses.
+              {platformDescription}
             </p>
           </div>
         </div>
       </section>
 
-      {/* Apa itu PD FLC */}
       <section className="bg-white py-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="grid gap-12 md:grid-cols-2 md:items-center">
@@ -32,13 +58,11 @@ function About() {
               <p className="font-semibold text-primary">Apa itu PD FLC?</p>
 
               <h2 className="mt-2 text-3xl font-bold text-gray-900 md:text-4xl">
-                Platform Pembelajaran Literasi Keuangan
+                {platformName}
               </h2>
 
               <p className="mt-5 leading-relaxed text-gray-600">
-                PD FLC dirancang sebagai media pembelajaran digital yang
-                membantu pengguna mempelajari dasar-dasar pengelolaan keuangan
-                secara bertahap.
+                {platformDescription}
               </p>
 
               <p className="mt-4 leading-relaxed text-gray-600">
@@ -66,7 +90,6 @@ function About() {
         </div>
       </section>
 
-      {/* Tujuan */}
       <section className="bg-gray-50 py-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="text-center">
@@ -84,10 +107,9 @@ function About() {
           </div>
 
           <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {/* Pembelajaran */}
             <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-light text-xl">
-                👑
+                📚
               </div>
 
               <h3 className="mt-5 text-xl font-bold text-gray-900">
@@ -100,10 +122,9 @@ function About() {
               </p>
             </div>
 
-            {/* Pemahaman */}
             <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-light text-xl">
-                👑
+                💡
               </div>
 
               <h3 className="mt-5 text-xl font-bold text-gray-900">
@@ -116,10 +137,9 @@ function About() {
               </p>
             </div>
 
-            {/* AI */}
             <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-light text-xl">
-                👑
+                🤖
               </div>
 
               <h3 className="mt-5 text-xl font-bold text-gray-900">
@@ -135,7 +155,70 @@ function About() {
         </div>
       </section>
 
-      {/* CTA */}
+      {(settings?.contact_email ||
+        settings?.contact_phone ||
+        settings?.address) && (
+        <section className="bg-white py-16">
+          <div className="mx-auto max-w-7xl px-6">
+            <div className="mx-auto max-w-4xl rounded-2xl border-2 border-gray-300 bg-white p-10 shadow-md md:p-12">
+              <h2 className="text-2xl font-bold text-gray-900">Hubungi Kami</h2>
+
+              <p className="mt-2 text-sm text-gray-500">
+                Informasi kontak resmi {platformName}.
+              </p>
+
+              <div className="mt-8 space-y-5 text-base text-gray-600">
+                {settings?.contact_email && (
+                  <p>
+                    <strong>Email:</strong>{" "}
+                    <a
+                      href={`mailto:${settings.contact_email}`}
+                      className="text-primary hover:underline"
+                    >
+                      {settings.contact_email}
+                    </a>
+                  </p>
+                )}
+
+                {settings?.contact_phone && (
+                  <p>
+                    <strong>WhatsApp:</strong>{" "}
+                    <a
+                      href={`https://wa.me/${phoneNumber}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      {settings.contact_phone}
+                    </a>
+                  </p>
+                )}
+
+                {settings?.address && (
+                  <p>
+                    <strong>Alamat:</strong> {settings.address}
+                  </p>
+                )}
+
+                {settings?.website && (
+                  <p>
+                    <strong>Website:</strong>{" "}
+                    <a
+                      href={settings.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      {settings.website}
+                    </a>
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       <section className="bg-primary py-20">
         <div className="mx-auto max-w-4xl px-6 text-center">
           <h2 className="text-3xl font-bold text-white md:text-4xl">

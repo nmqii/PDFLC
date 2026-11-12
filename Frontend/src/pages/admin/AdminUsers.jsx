@@ -11,7 +11,8 @@ function AdminUsers() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [updatingUserId, setUpdatingUserId] = useState(null);
-  const [openMenuUserId, setOpenMenuUserId] = useState(null);
+  const [expandedUserId, setExpandedUserId] = useState(null);
+  const [deletingUserId, setDeletingUserId] = useState(null);
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -95,6 +96,52 @@ function AdminUsers() {
       setError(err.message);
     } finally {
       setUpdatingUserId(null);
+    }
+  };
+
+  const deleteUser = async (user) => {
+    const confirmation = window.confirm(
+      `PERINGATAN!\n\nApakah kamu yakin ingin menghapus akun ${user.nama}?\n\nSeluruh progres belajar akun ini juga akan dihapus secara permanen.`,
+    );
+
+    if (!confirmation) return;
+
+    setDeletingUserId(user.id);
+    setError("");
+    setSuccess("");
+
+    try {
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      const token = sessionData.session?.access_token;
+
+      if (!token) {
+        throw new Error("Sesi login tidak ditemukan.");
+      }
+
+      const response = await fetch(`${ADMIN_API_URL}/users/${user.id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Gagal menghapus akun pengguna.");
+      }
+
+      setSuccess(result.message);
+
+      await fetchUsers();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDeletingUserId(null);
     }
   };
 
@@ -194,102 +241,142 @@ function AdminUsers() {
           </p>
         ) : (
           <div className="divide-y divide-slate-100">
-            {filteredUsers.map((user) => (
-              <article
-                key={user.id}
-                className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold text-slate-800">
-                      {user.nama}
-                    </h3>
+            {filteredUsers.map((user) => {
+              const isExpanded = expandedUserId === user.id;
+
+              return (
+                <article key={user.id} className="p-5 sm:p-6">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedUserId(isExpanded ? null : user.id)
+                    }
+                    aria-expanded={isExpanded}
+                    className="flex w-full items-center justify-between gap-4 text-left"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold text-slate-800">
+                          {user.nama}
+                        </h3>
+
+                        <span
+                          className={`rounded-lg px-3 py-1 text-xs font-semibold ${
+                            user.role === "admin"
+                              ? "bg-purple-100 text-purple-700"
+                              : user.role === "cs"
+                                ? "bg-blue-100 text-blue-700"
+                                : "bg-green-100 text-green-700"
+                          }`}
+                        >
+                          {user.role.toUpperCase()}
+                        </span>
+                      </div>
+
+                      <p className="mt-1 truncate text-sm text-slate-500">
+                        {user.nama_umkm || "Tidak ada nama UMKM"}
+                      </p>
+
+                      <p className="mt-1 truncate text-xs text-slate-400">
+                        {user.email || "Email tidak tersedia"}
+                      </p>
+                    </div>
 
                     <span
-                      className={`rounded-lg px-3 py-1 text-xs font-semibold ${
-                        user.role === "admin"
-                          ? "bg-purple-100 text-purple-700"
-                          : user.role === "cs"
-                            ? "bg-blue-100 text-blue-700"
-                            : "bg-green-100 text-green-700"
+                      className={`shrink-0 text-xl text-slate-500 transition-transform duration-200 ${
+                        isExpanded ? "rotate-180" : ""
                       }`}
                     >
-                      {user.role.toUpperCase()}
+                      ⌄
                     </span>
-                  </div>
+                  </button>
 
-                  <p className="mt-1 text-sm text-slate-500">
-                    {user.nama_umkm}
-                  </p>
+                  {isExpanded && (
+                    <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+                      <h4 className="font-semibold text-slate-800">
+                        Detail Pengguna
+                      </h4>
 
-                  <p className="mt-1 break-all text-sm text-slate-500">
-                    {user.email || "Email tidak tersedia"}
-                  </p>
+                      <div className="mt-4 space-y-3 text-sm">
+                        <div>
+                          <p className="text-xs text-slate-400">Nama</p>
+                          <p className="font-medium text-slate-700">
+                            {user.nama}
+                          </p>
+                        </div>
 
-                  <p className="mt-1 text-xs text-slate-400">
-                    Bergabung:{" "}
-                    {new Date(user.created_at).toLocaleDateString("id-ID")}
-                  </p>
-                </div>
+                        <div>
+                          <p className="text-xs text-slate-400">Nama UMKM</p>
+                          <p className="font-medium text-slate-700">
+                            {user.nama_umkm || "-"}
+                          </p>
+                        </div>
 
-                <div className="flex items-center justify-between gap-3 sm:justify-end">
-                  <div className="text-sm text-slate-400">
-                    {user.role === "admin"
-                      ? "Administrator"
-                      : user.role === "cs"
-                        ? "Customer Service"
-                        : "Pengguna"}
-                  </div>
+                        <div>
+                          <p className="text-xs text-slate-400">Email</p>
+                          <p className="break-all font-medium text-slate-700">
+                            {user.email || "-"}
+                          </p>
+                        </div>
 
-                  {user.role !== "admin" && (
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOpenMenuUserId(
-                            openMenuUserId === user.id ? null : user.id,
-                          )
-                        }
-                        aria-label="Menu aksi pengguna"
-                        aria-expanded={openMenuUserId === user.id}
-                        className="flex h-10 w-10 items-center justify-center rounded-xl text-black transition hover:bg-slate-100"
-                      >
-                        <span className="text-3xl font-bold leading-none text-black">
-                          ⋮
-                        </span>
-                      </button>
+                        <div>
+                          <p className="text-xs text-slate-400">
+                            Tanggal Bergabung
+                          </p>
+                          <p className="font-medium text-slate-700">
+                            {new Date(user.created_at).toLocaleDateString(
+                              "id-ID",
+                            )}
+                          </p>
+                        </div>
+                      </div>
 
-                      {openMenuUserId === user.id && (
-                        <div className="absolute right-0 top-full z-30 mt-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white py-2 shadow-xl">
-                          <button
-                            type="button"
-                            disabled={updatingUserId === user.id}
-                            onClick={() => {
-                              setOpenMenuUserId(null);
-                              updateUserRole(user);
-                            }}
-                            className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-slate-700 transition hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
-                          >
-                            <icon
-                              name={
-                                user.role === "user" ? "headset" : "user-round"
+                      {user.role !== "admin" && (
+                        <div className="mt-5 border-t border-slate-200 pt-4">
+                          <h4 className="mb-3 text-sm font-semibold text-slate-800">
+                            Tindakan
+                          </h4>
+
+                          <div className="flex flex-col gap-3 sm:flex-row">
+                            <button
+                              type="button"
+                              disabled={
+                                updatingUserId === user.id ||
+                                deletingUserId === user.id
                               }
-                              size="md"
-                            />
+                              onClick={() => updateUserRole(user)}
+                              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+                            >
+                              {updatingUserId === user.id
+                                ? "Memproses..."
+                                : user.role === "user"
+                                  ? "Jadikan Customer Service"
+                                  : "Kembalikan ke User"}
+                            </button>
 
-                            {updatingUserId === user.id
-                              ? "Memproses..."
-                              : user.role === "user"
-                                ? "Jadikan Customer Service"
-                                : "Kembalikan ke User"}
-                          </button>
+                            {user.role === "user" && (
+                              <button
+                                type="button"
+                                disabled={
+                                  updatingUserId === user.id ||
+                                  deletingUserId === user.id
+                                }
+                                onClick={() => deleteUser(user)}
+                                className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+                              >
+                                {deletingUserId === user.id
+                                  ? "Menghapus..."
+                                  : "🗑 Hapus Akun"}
+                              </button>
+                            )}
+                          </div>
                         </div>
                       )}
                     </div>
                   )}
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
       </section>

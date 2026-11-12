@@ -104,7 +104,7 @@ router.get('/users', async (req, res) => {
     }
 })
 
-export default router
+
 
 
 router.patch('/users/:id/role', async (req, res) => {
@@ -194,3 +194,103 @@ router.patch('/users/:id/role', async (req, res) => {
     }
 });
 
+
+router.delete('/users/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const validId =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+        if (!validId.test(id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'ID pengguna tidak valid.'
+            });
+        }
+
+        const { data: targetUser, error: targetError } = await supabaseAdmin
+            .from('profiles')
+            .select('id, nama, role')
+            .eq('id', id)
+            .maybeSingle();
+
+        if (targetError) {
+            throw targetError;
+        }
+
+        if (!targetUser) {
+            return res.status(404).json({
+                success: false,
+                message: 'Pengguna tidak ditemukan.'
+            });
+        }
+
+        if (targetUser.role !== 'user') {
+            return res.status(403).json({
+                success: false,
+                message: 'Hanya akun dengan role User yang dapat dihapus.'
+            });
+        }
+
+        const { error: authDeleteError } =
+            await supabaseAdmin.auth.admin.deleteUser(id);
+
+        if (authDeleteError) {
+            throw authDeleteError;
+        }
+
+        const { data: deletedProgress, error: progressError } =
+            await supabaseAdmin
+                .from('module_progress')
+                .delete()
+                .eq('user_id', id)
+                .select('id');
+
+        if (progressError) {
+            console.error(
+                'Akun Auth sudah dihapus, tetapi progres gagal dibersihkan:',
+                progressError.message
+            );
+
+            return res.status(500).json({
+                success: false,
+                message: 'Akun Auth sudah dihapus, tetapi progres belajar gagal dibersihkan. Perlu pemeriksaan manual.'
+            });
+        }
+
+        const { error: profileDeleteError } = await supabaseAdmin
+            .from('profiles')
+            .delete()
+            .eq('id', id)
+            .eq('role', 'user');
+
+        if (profileDeleteError) {
+            console.error(
+                'Akun Auth sudah dihapus, tetapi profil gagal dibersihkan:',
+                profileDeleteError.message
+            );
+
+            return res.status(500).json({
+                success: false,
+                message: 'Akun Auth dan progres sudah dihapus, tetapi profil gagal dibersihkan. Perlu pemeriksaan manual.'
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: `Akun ${targetUser.nama} berhasil dihapus.`,
+            deletedProgress: deletedProgress.length
+        });
+
+    } catch (error) {
+        console.error('Gagal menghapus pengguna:', error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Gagal menghapus akun pengguna.'
+        });
+    }
+});
+
+export default router
