@@ -217,7 +217,7 @@ function LiveSupportChat() {
 
   return (
     <>
-      <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
         <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">
           <p className="font-semibold">Layanan Bantuan PDFLC</p>
           <p className="mt-1">

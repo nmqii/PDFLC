@@ -1,21 +1,25 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import FloatingChatbot from "../components/FloatingChatbot";
 
 function MainLayout() {
+  const location = useLocation();
+
+  const isAuthPage = ["/login", "/register"].includes(location.pathname);
+
   return (
     <div className="flex min-h-screen flex-col bg-gray-50">
-      <Navbar />
+      {!isAuthPage && <Navbar />}
 
       <main className="flex-1">
         <Outlet />
       </main>
 
-      <Footer />
+      {!isAuthPage && <Footer />}
 
-      <FloatingChatbot />
+      {!isAuthPage && <FloatingChatbot />}
     </div>
   );
 }

@@ -12,6 +12,72 @@ const initialForm = {
   is_published: false,
 };
 
+function getYouTubeThumbnail(url) {
+  if (!url) return null;
+
+  try {
+    const videoUrl = new URL(url);
+    let videoId = "";
+
+    if (videoUrl.hostname === "youtu.be") {
+      videoId = videoUrl.pathname.slice(1).split("/")[0];
+    } else if (
+      ["youtube.com", "www.youtube.com", "m.youtube.com"].includes(
+        videoUrl.hostname,
+      )
+    ) {
+      videoId =
+        videoUrl.searchParams.get("v") ||
+        videoUrl.pathname.split("/").filter(Boolean).pop();
+    }
+
+    if (!videoId) return null;
+
+    return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+  } catch {
+    return null;
+  }
+}
+
+function AdminModuleThumbnail({ module }) {
+  const youtubeThumbnail = getYouTubeThumbnail(module.youtube_url);
+
+  const [imageSrc, setImageSrc] = useState(
+    module.thumbnail_url || youtubeThumbnail,
+  );
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    setImageSrc(module.thumbnail_url || youtubeThumbnail);
+    setImageFailed(false);
+  }, [module.thumbnail_url, module.youtube_url]);
+
+  function handleImageError() {
+    if (imageSrc !== youtubeThumbnail && youtubeThumbnail) {
+      setImageSrc(youtubeThumbnail);
+    } else {
+      setImageFailed(true);
+    }
+  }
+
+  if (!imageSrc || imageFailed) {
+    return (
+      <div className="flex h-full items-center justify-center text-2xl font-bold text-primary">
+        {module.order_number}
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={imageSrc}
+      alt={module.title}
+      onError={handleImageError}
+      className="h-full w-full object-cover"
+    />
+  );
+}
+
 function AdminDashboard() {
   const [modules, setModules] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -481,17 +547,7 @@ function AdminDashboard() {
                   className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center"
                 >
                   <div className="h-20 w-full shrink-0 overflow-hidden rounded-lg bg-primary-light sm:w-28">
-                    {module.thumbnail_url ? (
-                      <img
-                        src={module.thumbnail_url}
-                        alt={module.title}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-2xl font-bold text-primary">
-                        {module.order_number}
-                      </div>
-                    )}
+                    <AdminModuleThumbnail module={module} />
                   </div>
 
                   <div className="min-w-0 flex-1">

@@ -23,6 +23,11 @@ const menuItems = [
     icon: "♙",
   },
   {
+    label: "Manajemen Tim",
+    path: "/admin/team",
+    icon: "♧",
+  },
+  {
     label: "Live Support",
     path: "/admin/support",
     icon: "◷",

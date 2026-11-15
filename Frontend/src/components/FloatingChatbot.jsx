@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState } from "react";
+
 import { AuthContext } from "../context/AuthContextValue";
 import { supabase } from "../lib/supabaseClient";
 import LiveSupportChat from "./LiveSupportChat";
@@ -22,6 +23,7 @@ function FloatingChatbot() {
   const [questionRetry, setQuestionRetry] = useState(0);
   const [loadingAnswer, setLoadingAnswer] = useState(false);
   const [error, setError] = useState("");
+  const [footerBottom, setFooterBottom] = useState(20);
 
   useEffect(() => {
     function handleOpenLiveSupport() {
@@ -69,6 +71,39 @@ function FloatingChatbot() {
       isMounted = false;
     };
   }, [user]);
+
+  useEffect(() => {
+    const footer = document.getElementById("site-footer");
+
+    if (!footer) return;
+
+    function updateFooterPosition() {
+      const footerTop = footer.getBoundingClientRect().top;
+      const viewportHeight = window.innerHeight;
+
+      const maxBottom = Math.max(20, viewportHeight - 104);
+
+      const nextBottom = Math.min(
+        maxBottom,
+        Math.max(20, viewportHeight - footerTop + 20),
+      );
+
+      setFooterBottom(nextBottom);
+    }
+
+    updateFooterPosition();
+
+    window.addEventListener("scroll", updateFooterPosition, {
+      passive: true,
+    });
+
+    window.addEventListener("resize", updateFooterPosition);
+
+    return () => {
+      window.removeEventListener("scroll", updateFooterPosition);
+      window.removeEventListener("resize", updateFooterPosition);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isOpen || activeView !== "faq" || questions.length > 0) return;
@@ -150,16 +185,22 @@ function FloatingChatbot() {
     : "Halo! 👋 Ada yang ingin kamu pelajari tentang literasi keuangan hari ini?";
 
   const hasUserAsked = messages.some((message) => message.role === "user");
+
   if (user && (loadingRole || role === "cs" || role === "admin")) {
     return null;
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-50">
+    <div
+      className="fixed right-5 z-50"
+      style={{
+        bottom: isOpen ? "20px" : `${footerBottom}px`,
+      }}
+    >
       <section
         aria-label="Chatbot PD FLC"
         aria-hidden={!isOpen}
-        className={`absolute bottom-[calc(100%+16px)] right-0 flex h-[min(650px,calc(100dvh-110px))] w-[min(440px,calc(100vw-32px))] origin-bottom-right flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl transition-[opacity,transform,visibility] duration-300 ease-out motion-reduce:transition-none ${
+        className={`absolute bottom-[calc(100%+16px)] right-0 flex h-[min(650px,calc(100dvh-120px))] w-[min(440px,calc(100vw-32px))] origin-bottom-right flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl transition-[opacity,transform,visibility] duration-300 ease-out motion-reduce:transition-none ${
           isOpen
             ? "visible translate-y-0 scale-100 opacity-100"
             : "invisible pointer-events-none translate-y-4 scale-95 opacity-0"
@@ -280,6 +321,7 @@ function FloatingChatbot() {
                     <span className="mb-1 block text-xs font-medium text-blue-600">
                       {item.category}
                     </span>
+
                     <span className="text-sm leading-relaxed text-slate-700 group-hover:text-blue-700">
                       {item.question}
                     </span>
@@ -341,6 +383,7 @@ function FloatingChatbot() {
         className="flex h-16 w-16 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg transition-[transform,background-color,box-shadow] duration-200 ease-out hover:scale-105 hover:bg-blue-700 hover:shadow-xl active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 motion-reduce:transition-none"
         aria-label={isOpen ? "Tutup chatbot" : "Buka chatbot"}
         aria-expanded={isOpen}
+        tabIndex={0}
       >
         <span
           className={`transition-transform duration-300 motion-reduce:transition-none ${

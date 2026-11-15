@@ -25,7 +25,10 @@ function Footer() {
   const phoneNumber = settings?.contact_phone?.replace(/\D/g, "");
 
   return (
-    <footer className="border-t border-blue-900 bg-[#102F60] text-white">
+    <footer
+      id="site-footer"
+      className="border-t border-blue-900 bg-[#102F60] text-white"
+    >
       <div className="mx-auto max-w-7xl px-6 py-12">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-3">
           <div>

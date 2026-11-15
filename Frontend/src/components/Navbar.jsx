@@ -332,24 +332,18 @@ function Navbar() {
         <div className="flex h-18 items-center justify-between">
           {/* Logo */}
 
-          {/* Logo */}
           <Link
             to="/"
             onClick={closeMenu}
-            className="group flex shrink-0 items-center gap-2 sm:gap-3"
+            className="group flex shrink-0 items-center"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent font-black text-gray-900 shadow-sm transition-all duration-300 group-hover:rotate-3 group-hover:scale-105">
-              P
-            </div>
-
-            <div className="block">
-              <p className="text-base font-bold leading-none tracking-tight text-white sm:text-lg">
-                PDFLC
-              </p>
-
-              <p className="mt-1 text-[8px] font-medium uppercase tracking-[0.12em] text-blue-100 sm:text-[10px] sm:tracking-[0.18em]">
-                Financial Learning
-              </p>
+            <div className="rounded-xl bg-white px-2 py-1 shadow-sm transition-transform duration-300 group-hover:scale-105">
+              <img
+                src="/images/pdflc-logo.png"
+                alt="PD FLC - Prima Digital Financial Learning Center"
+                className="h-10 w-auto max-w-[180px] object-contain sm:h-11"
+                style={{ imageRendering: "auto" }}
+              />
             </div>
           </Link>
 

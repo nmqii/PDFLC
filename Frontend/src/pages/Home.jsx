@@ -225,7 +225,7 @@ function Home() {
 
           {/* Tombol CTA */}
           <Link
-            to={user ? "/dashboard" : "/register"}
+            to={user ? "/modules" : "/register"}
             className="relative inline-flex shrink-0 items-center justify-center gap-3 rounded-full bg-[#FFC21A] px-7 py-3 font-bold text-gray-900 shadow-sm transition duration-300 hover:-translate-y-1 hover:bg-yellow-400 hover:shadow-lg"
           >
             {user ? "Mulai Belajar" : "Daftar Sekarang"}

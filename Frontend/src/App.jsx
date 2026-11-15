@@ -17,6 +17,7 @@ import AdminFAQ from "./pages/admin/AdminFAQ";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminSupport from "./pages/admin/AdminSupport";
 import AdminSettings from "./pages/admin/AdminSettings";
+import AdminTeam from "./pages/admin/AdminTeam";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -79,6 +80,7 @@ function App() {
           <Route path="modules" element={<AdminDashboard />} />
           <Route path="faq" element={<AdminFAQ />} />
           <Route path="users" element={<AdminUsers />} />
+          <Route path="team" element={<AdminTeam />} />
           <Route path="support" element={<AdminSupport />} />
           <Route path="settings" element={<AdminSettings />} />
         </Route>
